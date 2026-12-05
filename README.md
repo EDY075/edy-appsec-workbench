@@ -1,63 +1,92 @@
+<p align="center">
+  <img src="docs/assets/banner-edy-appsec-workbench.png" alt="EDY AppSec Workbench — Plataforma Defensiva de Engenharia de Segurança de Aplicações" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://edy075.github.io/edy-appsec-workbench/"><img alt="Demo ao vivo" src="https://img.shields.io/badge/Demo-GitHub%20Pages-1e4d3b?style=flat-square"></a>
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-149eca?style=flat-square&logo=react&logoColor=white">
+  <img alt="TypeScript 5.8" src="https://img.shields.io/badge/TypeScript-5.8-3178c6?style=flat-square&logo=typescript&logoColor=white">
+  <img alt="Vite 6" src="https://img.shields.io/badge/Vite-6-646cff?style=flat-square&logo=vite&logoColor=white">
+  <img alt="Idiomas" src="https://img.shields.io/badge/Idiomas-PT%20%7C%20EN%20%7C%20ES-1e4d3b?style=flat-square">
+  <a href="LICENSE"><img alt="Código MIT" src="https://img.shields.io/badge/Código-MIT-cb875d?style=flat-square"></a>
+  <a href="https://creativecommons.org/licenses/by/4.0/"><img alt="Skills CC BY 4.0" src="https://img.shields.io/badge/Skills-CC%20BY%204.0-577a97?style=flat-square"></a>
+</p>
+
+<p align="center">
+  <a href="https://edy075.github.io/edy-appsec-workbench/"><strong>Abrir demo ao vivo →</strong></a> ·
+  <a href="#demonstração">Demonstração</a> ·
+  <a href="#tour-do-produto">Tour do produto</a> ·
+  <a href="#ecossistema-de-segurança-edy">Ecossistema EDY</a> ·
+  <a href="#como-executar">Como executar</a> ·
+  <a href="docs/README.md">Documentação</a>
+</p>
+
+---
+
 # EDY AppSec Workbench
 
-**Desenvolvido por EDY GOMES.** Plataforma web defensiva de engenharia de segurança de aplicações (AppSec) que organiza o pacote metodológico `Claude-BugHunter` (85 skills e 16 comandos), um grafo interativo de exploração de cima para baixo (inspirado no ARTEX), pesquisa real de CVEs públicas (`OSV.dev`, `NVD NIST`, `CISA KEV` e `EPSS`), central de contas Multi-LLM (12 provedores), validador `7-Question Gate`, relatórios Executivo/Técnico (`HTML`, `PDF` e `Markdown`) e trilha forense assinada em `SHA-256`.
+Bancada visual **local-first** de engenharia de segurança de aplicações (**AppSec defensiva**): organiza o catálogo `Claude-BugHunter` (85 skills e 16 comandos), grafo de exploração de cima para baixo, inteligência real de CVEs (`OSV.dev`, `NVD`, `CISA KEV`, `EPSS`), central Multi-LLM (12 provedores), calculadora oficial `CVSS 3.1 / OWASP`, importador `SARIF` e trilha forense assinada em `SHA-256`.
 
-![EDY AppSec Workbench — Agente de Auditoria, CVEs em tempo real e Chat em paralelo](docs/assets/workbench-agent-cover.png)
-
-![React 19](https://img.shields.io/badge/React-19-149eca) ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178c6) ![Vite](https://img.shields.io/badge/Vite-6-646cff) ![i18n](https://img.shields.io/badge/Idiomas-PT%20%7C%20EN%20%7C%20ES-1e4d3b) [![Licença MIT](https://img.shields.io/badge/Código-MIT-cb875d)](LICENSE) [![Conteúdo CC BY 4.0](https://img.shields.io/badge/Skills-CC%20BY%204.0-577a97)](https://creativecommons.org/licenses/by/4.0/)
-
-Este é um **case público de engenharia defensiva**, com código executável, dados sanitizados e uso estritamente voltado a **repositórios próprios, laboratórios locais ou auditorias com autorização formal por escrito (RoE)**. Nenhum dado privado de clientes, credencial real ou chave de API faz parte deste repositório.
+> **A bancada de AppSec defensiva: mapeia o escopo autorizado, valida achados reais com `7-Gate` + `CVSS 3.1` e entrega relatórios Executivo, Técnico e para o Dono do App — sem dados reais expostos.**
 
 ---
 
-## O problema e o fluxo
+## Demonstração
 
-Skills e checklists de segurança espalhados em arquivos Markdown são difíceis de navegar, auditar e explicar para quem não é técnico. O **EDY AppSec Workbench** transforma esse material em um fluxo contínuo, visual e rastreável:
+<p align="center">
+  <img src="docs/media/edy-appsec-tour.gif" alt="Tour animado do EDY AppSec Workbench — Alvos, Mapa de Fluxo, Agente/CVEs, Auditor HTTP, Ctrl+K, CVSS 3.1 e Multi-LLM" width="100%">
+</p>
 
-**Definir alvo e autorização (Part 0) → explorar linhagem no Mapa de Fluxo → pesquisar CVEs e dependências (`OSV / NVD / KEV / EPSS`) → auditar com LLM ou Codex Prompt Studio → filtrar falsos positivos no `7-Question Gate` → exportar Relatório Executivo/Técnico (`HTML / PDF / MD`) e preservar provas `SHA-256`.**
-
-![Mapa de Fluxo de Exploração em Tela Cheia — linhagem de cima para baixo](docs/assets/workbench-flow-fullscreen.png)
-
-![Central de Contas Multi-LLM — 12 provedores em nuvem e gateways locais](docs/assets/workbench-llm-accounts.png)
-
----
-
-## O que está implementado
-
-- **Alvos e Escopo Autorizado:** case de referência verificado do `EDY-CRM` (7 vulnerabilidades reproduzidas e corrigidas no commit `e488021`, `109/109` testes verdes, `0` achados no scanner) + cadastro de novos repositórios autorizados com separação `IN-SCOPE` / `OUT-OF-SCOPE`.
-- **Mapa de Fluxo de Exploração (Top-to-Bottom):** 7 camadas conectadas (`Escopo` → `Objetivos` → `Ideias/Skills` → `Sondas` → `Fatos` → `Vulnerabilidades` → `Correção`), destaque automático de linhagem, modo **Tela Cheia**, arraste com mouse (pan), zoom, busca de nós, reprodução passo a passo e modo alternativo **Leitura em Etapas**.
-- **Agente em Paralelo + Pesquisa Real de CVEs:** 3 perfis de profundidade defensiva (`Triagem Rápida`, `Auditoria Balanceada`, `Auditoria Exaustiva`), consulta real na internet via **OSV.dev** (`package.json` / `requirements.txt`), **NVD NIST**, **CISA KEV** (selo de CVE ativamente explorada) e **FIRST EPSS**, bloco de **Cobertura de Alarmes & Detecção** e **Chat contínuo em paralelo**.
-- **Central de Contas Multi-LLM (12 provedores BYOK):** suporte a **OpenRouter**, **OpenAI / Codex**, **Google Gemini**, **Anthropic Claude**, **Groq**, **DeepSeek**, **Mistral AI**, **xAI Grok**, **OpenCode / 9Router**, **Ollama**, **LM Studio** e **Custom OpenAI-compat**, com teste de latência/conexão e chaves mantidas estritamente na memória volátil da sessão.
-- **Catálogo Indexado Sob Demanda:** todas as **85 skills** e **16 comandos slash** do `Claude-BugHunter`, com índice leve (`34 kB`) embutido no bundle e carregamento sob demanda dos `SKILL.md` (`387 kB`) apenas ao abrir o catálogo.
-- **Validador `7-Question Gate` + Calculadora Oficial CVSS 3.1 & OWASP/CWE:** triagem objetiva (`PASS`, `KILL`, `DOWNGRADE`, `CHAIN REQUIRED`) com cálculo exato do vetor `CVSS:3.1` (FIRST.org), classificação `OWASP Top 10 (2021)` / `CWE` e gravação direta no alvo ativo e no Mapa de Fluxo.
-- **Importador de Scanners (`SARIF 2.1`, `Semgrep`, `CodeQL`, `Trivy`, `npm audit`, `pip-audit`):** importe achados de ferramentas reais diretamente para o alvo ativo e o Mapa de Fluxo, além do **Mapeador de Pasta Local** via Ponte Local (`POST /api/bridge/scan-repo`).
-- **Auditor Passivo de Cabeçalhos HTTP (`A+` até `F`) & Kit de Blindagem 1-Clique:** verifica com 1 requisição `GET` passiva os 6 cabeçalhos essenciais (`CSP`, `HSTS`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`) e flags `Set-Cookie` (`HttpOnly`, `Secure`, `SameSite`), acompanhado de geradores prontos de cabeçalhos (`Cloudflare Pages`, `Netlify`, `Next.js`, `FastAPI/Flask`) e **GitHub Actions Guardrail (`.github/workflows/appsec-guard.yml`)**.
-- **Relatórios Executivo, Técnico e para o Dono do App:** exportação direta em **HTML editorial**, **PDF (layout de impressão dedicado)**, **Markdown (`.md`)**, **Relatório Simplificado para o Dono (sem jargão técnico)** e **JSON**, já incluindo o **Prompt Pronto para Codex com cláusula de Zero-Quebra e Zero-Downtime**.
-- **Ciclo de Re-teste (Antes × Depois), `Ctrl+K` Command Palette & Backup do Workspace:** atualização de status (`Validado` → `Em correção` → `Corrigido`) com registro de commit/teste de regressão, busca global rápida (`Ctrl+K`) para telas, alvos, temas, idiomas e 85 skills, além de **Exportar / Restaurar Snapshot do Workspace (`.json`, zero chaves de API)**.
-- **Ponte Local Automática, PWA & GitHub Pages:** script [iniciar-ponte-local.ps1](iniciar-ponte-local.ps1) + [server/audit-server.mjs](server/audit-server.mjs) com detecção de sessões CLI locais (Codex / Gemini / Ollama / OpenCode) sem expor tokens, rotação automática em `HTTP 429`, manifesto PWA instalável e template de publicação automática em [docs/deploy-pages.yml.example](docs/deploy-pages.yml.example).
-- **Acesso Autenticado & Trilha Forense `SHA-256`:** tela de login com termo de responsabilidade obrigatório, cadeia de hashes encadeada (`prevHash → hash`), verificador de integridade, exportação forense `JSON / CSV` e **servidor Node append-only opcional** ([server/audit-server.mjs](server/audit-server.mjs)) com `scrypt`, cookie `HttpOnly` e registro de IP real.
-- **4 Temas e 3 Idiomas:** `Bege Claro (Alabaster Linen)`, `Obsidian`, `Slate Azul` e `Espresso Cobre`, em **Português (`PT-BR`)**, **English (`EN`)** e **Español (`ES`)**, construídos com no máximo **2 famílias tipográficas** (`Plus Jakarta Sans` + `JetBrains Mono`).
+<p align="center">
+  <sub>Versão em alta definição (1440×900 MP4): <a href="docs/media/edy-appsec-tour.mp4"><code>docs/media/edy-appsec-tour.mp4</code></a> · Case público sanitizado, voltado exclusivamente a repositórios próprios ou auditorias autorizadas (RoE).</sub>
+</p>
 
 ---
 
-## Arquitetura
+## Tour do produto
 
-```mermaid
-flowchart LR
-  UI[React 19 + Vite · 4 Temas · 3 Idiomas] --> IDX[Índice Leve 85 Skills + 16 Comandos]
-  UI --> MAP[Mapa de Fluxo Top-to-Bottom · Tela Cheia]
-  UI --> CVE[Inteligência CVE: OSV.dev · NVD · CISA KEV · EPSS]
-  UI --> LLM[Central Multi-LLM BYOK · 12 Provedores]
-  UI --> REP[Relatório Executivo e Técnico · HTML / PDF / MD]
-  UI --> AUD[Trilha Forense SHA-256]
-  AUD -. opcional self-hosted .-> SRV[server/audit-server.mjs · Append-Only + IP Real]
-```
+<table>
+  <tr>
+    <td width="50%"><strong>Alvos, SARIF, Relatórios & Backup</strong><br><img src="docs/assets/tour-01-alvos.png" alt="Alvos e Escopo Autorizado, Importar SARIF e Backup"></td>
+    <td width="50%"><strong>Mapa de Fluxo Top-to-Bottom (7 camadas)</strong><br><img src="docs/assets/tour-02-mapa.png" alt="Mapa de Fluxo de Exploração em 7 camadas"></td>
+  </tr>
+  <tr>
+    <td width="50%"><strong>Agente, CVEs Online & Auditor HTTP (A+..F)</strong><br><img src="docs/assets/tour-03-agente.png" alt="Agente de Auditoria, CVEs Online e Chat em Paralelo"></td>
+    <td width="50%"><strong>Validador 7-Gate, CVSS 3.1 & OWASP/CWE</strong><br><img src="docs/assets/tour-04-gate-cvss.png" alt="Validador 7-Question Gate com Calculadora Oficial CVSS 3.1"></td>
+  </tr>
+</table>
 
 ---
 
-## Rodar no Windows
+## Ecossistema de Segurança EDY
 
-Verificado em **Windows com Node.js 20+/24+**.
+Onde o **EDY AppSec Workbench** se encaixa no portfólio de cibersegurança defensiva:
+
+| Projeto | Pergunta que responde | Onde atua | Cadência | Saída principal |
+| --- | --- | --- | --- | --- |
+| **EDY AppSec Workbench** | *Onde estão as falhas de código, acesso, cabeçalhos e CVEs desta aplicação?* | Bancada Web + Ponte Local (AppSec) | Sob demanda | Grafo, `CVSS 3.1`, Relatório Executivo/Técnico/Dono e trilha `SHA-256` |
+| [**EDY SIEM**](https://github.com/EDY075/EDYSIEM) | *O que exige atenção agora no SOC e qual o próximo passo?* | Centro do SOC (servidor local) | Contínuo | Decision Queue, investigação e gestão de casos |
+| [**EDY Shield**](https://github.com/EDY075/edy-shield) | *Algum arquivo crítico do endpoint mudou?* | Endpoint (Windows/Linux/macOS) | Contínuo | Alerta de integridade (FIM) + evento para o SIEM |
+| [**EDY Sentinel**](https://github.com/EDY075/EDY-Sentinel) | *Como está a postura deste host Windows?* | Desktop Windows | Contínuo | Security Score explicável + telemetria local |
+| [**EDY VERDICT**](https://github.com/EDY075/EDY-VERDICT) | *Este arquivo, binário ou URL autorizada é confiável?* | Bancada Windows | Sob demanda | Veredicto com cobertura e proveniência |
+| [**EDY RECON**](https://github.com/EDY075/EDY-RECON) | *O que existe exposto externamente sobre o alvo autorizado?* | Externo (OSINT) | Sob demanda | Relatório sanitizado de reconhecimento |
+
+---
+
+## Principais recursos
+
+- **Grafo de Exploração & Re-teste:** linhagem de cima para baixo (`Escopo` → `Correção`), Tela Cheia, `Ctrl+K` Command Palette e ciclo `Antes × Depois`.
+- **CVEs Reais & Scanners:** consulta online `OSV.dev / NVD / CISA KEV / EPSS`, importação `SARIF 2.1 / npm audit / pip-audit` e mapeador somente leitura de pastas locais.
+- **Triagem & Blindagem:** `7-Question Gate`, calculadora oficial `CVSS 3.1` + `OWASP Top 10 / CWE`, **Auditor Passivo de Cabeçalhos HTTP (`A+..F`)** e templates 1-clique (`Headers` + `GitHub Actions CI`).
+- **Central Multi-LLM (12 provedores BYOK):** OpenRouter, OpenAI/Codex, Gemini, Claude, Groq, DeepSeek, Mistral, Grok, OpenCode, Ollama e LM Studio, com rotação em `HTTP 429` e chaves apenas em memória.
+- **Relatórios & Provas `SHA-256`:** exportação `HTML`, `PDF`, `Markdown`, `JSON` e **Relatório p/ Dono** (linguagem simples), além de trilha forense encadeada e servidor Node append-only opcional.
+- **Experiência & Acessibilidade:** **4 temas táteis** (`Bege Claro`, `Obsidian`, `Slate Azul`, `Espresso Cobre`), **3 idiomas** (`PT-BR`, `EN`, `ES`), **PWA** e estritamente 2 famílias tipográficas locais.
+
+---
+
+## Como executar
+
+Verificado em **Windows 10/11** com **Node.js 20+ / 24+**:
 
 ```powershell
 git clone https://github.com/EDY075/edy-appsec-workbench.git
@@ -66,38 +95,32 @@ npm install
 npm run dev
 ```
 
-Abra **http://127.0.0.1:5195**. Em ambiente local (`localhost` / `127.0.0.1`), o painel entra autenticado automaticamente para agilizar a análise; para testar a tela de login localmente, clique em **Encerrar sessão** no canto superior direito ou acesse `http://127.0.0.1:5195/?login=1`. Em produção (domínios públicos), a tela de login + termo de responsabilidade é obrigatória.
+Abra **http://127.0.0.1:5195**. Para ativar a Ponte Local (auditor de cabeçalhos HTTP, mapeador de pasta, detecção de sessões CLI e trilha append-only), rode em outro terminal `.\iniciar-ponte-local.ps1` (ou `node server/audit-server.mjs`).
 
-### Ativar o servidor forense append-only (opcional — provas com IP real)
-
-```powershell
-# Terminal 1 — grava server/data/audit-chain.jsonl em modo append-only com IP real
-node server/audit-server.mjs
-
-# Terminal 2 — conecta o frontend ao servidor forense
-$env:VITE_AUDIT_SERVER_URL="http://127.0.0.1:4295"
-npm run dev
-```
+Detalhes completos de instalação, build e deploy estão em [docs/guides/QUICKSTART.md](docs/guides/QUICKSTART.md).
 
 ---
 
-## Verificar build e desempenho
+## Documentação organizada
 
-```powershell
-npm run build
-```
-
-- Bundle inicial otimizado com `React.lazy` por tela (`~112 kB` gzip) e detalhes das 85 skills carregados sob demanda (`public/catalog-details.json`).
-- Nenhuma chave de API é persistida em `localStorage`, cookies ou commitada no código. Consulte [SECURITY.md](SECURITY.md).
+| Pasta / Arquivo | O que você encontra |
+| --- | --- |
+| [docs/README.md](docs/README.md) | Índice central da documentação do projeto |
+| [docs/architecture/README.md](docs/architecture/README.md) | Diagrama de arquitetura, camadas de código e orçamento de bundle |
+| [docs/guides/QUICKSTART.md](docs/guides/QUICKSTART.md) | Instalação, Ponte Local, servidor forense e publicação no GitHub Pages |
+| [docs/guides/FEATURES.md](docs/guides/FEATURES.md) | Referência completa dos 7 módulos e recursos |
+| [docs/security/THREAT_MODEL.md](docs/security/THREAT_MODEL.md) | Fronteiras defensivas, isolamento de chaves e trilha forense `SHA-256` |
+| [docs/workflows/deploy-pages.yml.example](docs/workflows/deploy-pages.yml.example) | Template de workflow GitHub Actions para deploy contínuo |
+| [CHANGELOG.md](CHANGELOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) | Histórico de versões, guia de contribuição e política de segurança |
 
 ---
 
-## Autoria, licenças e origem
+## Licenças, créditos e autor
 
-**Desenvolvido por EDY GOMES.**
+- **Código-fonte da plataforma:** distribuído sob a [Licença MIT](LICENSE).
+- **Catálogo metodológico integrado (85 skills e 16 comandos):** derivado de **[Claude-BugHunter](https://github.com/elementalsouls/Claude-BugHunter)**, por **Sachin Sharma** (`elementalsouls/Claude-BugHunter`) — código sob **MIT** e conteúdo metodológico sob **CC BY 4.0** (atribuição integral preservada).
+- **Linhagem do Mapa de Fluxo:** inspirada no grafo de exploração do projeto próprio **ARTEX**.
 
-- O código-fonte deste painel é distribuído sob a [Licença MIT](LICENSE).
-- O catálogo metodológico integrado (85 skills e 16 comandos slash) é derivado de **[Claude-BugHunter](https://github.com/elementalsouls/Claude-BugHunter)**, criado por **Sachin Sharma** (`elementalsouls/Claude-BugHunter`) — código sob **MIT** e conteúdo metodológico sob **CC BY 4.0** (atribuição integral preservada no app e na documentação).
-- A estética de linhagem do Mapa de Fluxo é inspirada no grafo de exploração do projeto próprio **ARTEX**.
+**Desenvolvido por Edmilson Gomes (EDY GOMES)** — engenharia de software, automação e cibersegurança defensiva.
 
-[GitHub](https://github.com/EDY075) · [LinkedIn](https://www.linkedin.com/in/edmilsongomes21/) · [Instagram](https://www.instagram.com/edmilson_zn_/)
+[GitHub](https://github.com/EDY075) · [Portfólio](https://github.com/EDY075/EDY-Portfolio) · [LinkedIn](https://www.linkedin.com/in/edmilsongomes21/) · [Instagram](https://www.instagram.com/edmilson_zn_/) · [Demo ao vivo](https://edy075.github.io/edy-appsec-workbench/)
