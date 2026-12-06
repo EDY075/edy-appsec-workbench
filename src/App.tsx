@@ -215,7 +215,10 @@ function getInitialSession(): OperatorSession | null {
   if (stored) return stored
   const params = new URLSearchParams(window.location.search)
   const explicitlyLoggedOut = window.sessionStorage.getItem(STORAGE_LOCAL_LOGOUT) === '1'
-  if (isLocalEnvironment() && !explicitlyLoggedOut && params.get('login') !== '1') {
+  if (explicitlyLoggedOut || params.get('login') === '1') {
+    return null
+  }
+  if (isLocalEnvironment()) {
     return {
       id: 'op-local-edy',
       name: 'Edmilson Gomes',
@@ -227,7 +230,16 @@ function getInitialSession(): OperatorSession | null {
       clientInfo: 'Sessão local automática',
     }
   }
-  return null
+  return {
+    id: 'op-public-demo',
+    name: 'Edmilson Gomes',
+    email: 'demo@edy-appsec.public',
+    role: 'auditor',
+    signedAt: new Date().toISOString(),
+    consentAccepted: true,
+    mode: 'local-demo',
+    clientInfo: 'Sessão demo pública automática',
+  }
 }
 
 const GROUP_LABELS: Record<Locale, [string, string, string]> = {
