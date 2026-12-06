@@ -3,7 +3,8 @@
 </p>
 
 <p align="center">
-  <a href="https://edy075.github.io/edy-appsec-workbench/"><img alt="Demo ao vivo" src="https://img.shields.io/badge/Demo-GitHub%20Pages-1e4d3b?style=flat-square"></a>
+  <a href="https://edy-appsec-workbench.edy-scanurl-family-worker.workers.dev/"><img alt="Borda Cloudflare 6/6" src="https://img.shields.io/badge/Cloudflare%20Workers-6%2F6%20Headers-1e4d3b?style=flat-square&logo=cloudflare&logoColor=white"></a>
+  <a href="https://edy075.github.io/edy-appsec-workbench/"><img alt="Espelho GitHub Pages" src="https://img.shields.io/badge/GitHub%20Pages-Espelho-1e4d3b?style=flat-square"></a>
   <a href="https://edy075.github.io/edy-appsec-workbench/?tab=fleet"><img alt="Score da Frota ao vivo" src="https://edy-appsec-fleet.edy-scanurl-family-worker.workers.dev/badge/fleet.svg"></a>
   <a href="https://edy-appsec-fleet.edy-scanurl-family-worker.workers.dev/api/fleet"><img alt="Headers 6/6 em Workers" src="https://edy-appsec-fleet.edy-scanurl-family-worker.workers.dev/badge/headers.svg"></a>
   <a href="https://edy-appsec-fleet.edy-scanurl-family-worker.workers.dev/api/fleet"><img alt="Uptime da Frota Pública" src="https://edy-appsec-fleet.edy-scanurl-family-worker.workers.dev/badge/uptime.svg"></a>
@@ -16,7 +17,8 @@
 </p>
 
 <p align="center">
-  <a href="https://edy075.github.io/edy-appsec-workbench/"><strong>Abrir demo ao vivo →</strong></a> ·
+  <a href="https://edy-appsec-workbench.edy-scanurl-family-worker.workers.dev/"><strong>Abrir borda Cloudflare (6/6) →</strong></a> ·
+  <a href="https://edy075.github.io/edy-appsec-workbench/"><strong>Espelho GitHub Pages →</strong></a> ·
   <a href="#demonstração">Demonstração</a> ·
   <a href="#tour-do-produto">Tour do produto</a> ·
   <a href="#ecossistema-de-segurança-edy">Ecossistema EDY</a> ·

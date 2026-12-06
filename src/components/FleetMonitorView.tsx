@@ -64,7 +64,7 @@ const ALL_HEADERS: FleetSecurityHeaderName[] = [
 const PROBE_PRESETS = [
   { label: 'EDY Portfolio', url: 'https://edy-gomes-portfolio-v2.edy-scanurl-family-worker.workers.dev/' },
   { label: 'EDY ScanURL', url: 'https://edy-scanurl-family.pages.dev/' },
-  { label: 'AppSec Workbench', url: 'https://edy075.github.io/edy-appsec-workbench/' },
+  { label: 'AppSec Workbench', url: 'https://edy-appsec-workbench.edy-scanurl-family-worker.workers.dev/' },
 ]
 
 function formatShortDate(iso: string): string {

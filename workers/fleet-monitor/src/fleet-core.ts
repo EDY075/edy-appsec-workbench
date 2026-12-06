@@ -8,6 +8,8 @@ export type FleetServiceBindingKey =
   | 'SVC_OPENBOT_COLMEIA'
   | 'SVC_EDY_GAMES'
   | 'SVC_EDY_ENERGY'
+  | 'SVC_EDY_WORKBENCH'
+  | 'SVC_EDY_WAR_ROOM'
 
 export interface PublicSiteDefinition {
   id: string
@@ -171,17 +173,19 @@ export const PUBLIC_MONITORED_SITES: readonly PublicSiteDefinition[] = [
     id: 'edy-appsec-workbench',
     name: 'EDY AppSec Workbench',
     repo: 'edy-appsec-workbench',
-    url: 'https://edy075.github.io/edy-appsec-workbench/',
-    platform: 'GitHub Pages',
-    managedHeaders: false,
+    url: 'https://edy-appsec-workbench.edy-scanurl-family-worker.workers.dev/',
+    platform: 'Cloudflare Workers',
+    managedHeaders: true,
+    serviceBinding: 'SVC_EDY_WORKBENCH',
   },
   {
     id: 'war-room',
     name: 'WAR ROOM',
     repo: 'WAR_ROOM',
-    url: 'https://edy075.github.io/WAR_ROOM/',
-    platform: 'GitHub Pages',
-    managedHeaders: false,
+    url: 'https://edy-war-room.edy-scanurl-family-worker.workers.dev/',
+    platform: 'Cloudflare Workers',
+    managedHeaders: true,
+    serviceBinding: 'SVC_EDY_WAR_ROOM',
   },
 ] as const
 

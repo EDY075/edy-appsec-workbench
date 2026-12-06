@@ -26,14 +26,16 @@
     { "binding": "SVC_EDY_PORTFOLIO", "service": "edy-gomes-portfolio-v2" },
     { "binding": "SVC_OPENBOT_COLMEIA", "service": "openbot-colmeia" },
     { "binding": "SVC_EDY_GAMES", "service": "edy-games" },
-    { "binding": "SVC_EDY_ENERGY", "service": "edy-energy" }
+    { "binding": "SVC_EDY_ENERGY", "service": "edy-energy" },
+    { "binding": "SVC_EDY_WORKBENCH", "service": "edy-appsec-workbench" },
+    { "binding": "SVC_EDY_WAR_ROOM", "service": "edy-war-room" }
   ],
   "triggers": {
     "crons": ["*/30 * * * *"]
   },
   "vars": {
     "GITHUB_OWNER": "EDY075",
-    "ALLOWED_ORIGINS": "https://edy075.github.io,http://127.0.0.1:5195,http://localhost:5195,http://127.0.0.1:4173"
+    "ALLOWED_ORIGINS": "https://edy-appsec-workbench.edy-scanurl-family-worker.workers.dev,https://edy075.github.io,http://127.0.0.1:5195,http://localhost:5195,http://127.0.0.1:4173"
   }
   // Secrets opcionais (configurar via `npx wrangler secret put <NOME>`):
   // - TELEGRAM_BOT_TOKEN
