@@ -2,7 +2,7 @@ export type Locale = 'pt-BR' | 'en' | 'es'
 
 export type ThemeId = 'linen' | 'obsidian' | 'slate' | 'espresso'
 
-export type TabId = 'overview' | 'workflow' | 'agent' | 'catalog' | 'researcher' | 'gate' | 'audit'
+export type TabId = 'overview' | 'fleet' | 'workflow' | 'agent' | 'catalog' | 'researcher' | 'gate' | 'audit'
 
 export type OperatorRole = 'admin' | 'auditor' | 'viewer'
 
@@ -28,6 +28,7 @@ export type AuditAction =
   | 'LLM_RESEARCH_RUN'
   | 'PROMPT_COPIED'
   | 'FINDING_VALIDATED'
+  | 'FLEET_CHECK_RUN'
   | 'DATA_EXPORTED'
 
 export interface AuditEvent {
@@ -175,3 +176,121 @@ export interface LlmAccountProfile {
 }
 
 export type ScanProfileId = 'quick' | 'balanced' | 'exhaustive'
+
+export type FleetSecurityHeaderName =
+  | 'content-security-policy'
+  | 'strict-transport-security'
+  | 'x-frame-options'
+  | 'x-content-type-options'
+  | 'referrer-policy'
+  | 'permissions-policy'
+
+export interface FleetHeaderEvaluation {
+  score: number
+  max: number
+  present: FleetSecurityHeaderName[]
+  missing: FleetSecurityHeaderName[]
+  values: Partial<Record<FleetSecurityHeaderName, string>>
+}
+
+export interface FleetSiteStatus {
+  id: string
+  name: string
+  repo: string
+  url: string
+  finalUrl: string
+  platform: 'Cloudflare Workers' | 'Cloudflare Pages' | 'GitHub Pages'
+  managedHeaders: boolean
+  ok: boolean
+  status: number
+  latencyMs: number
+  headers: FleetHeaderEvaluation
+  checkedAt: string
+  error?: string
+}
+
+export interface FleetRepoItem {
+  name: string
+  fullName: string
+  url: string
+  homepage: string
+  language: string
+  fork: boolean
+  archived: boolean
+  stars: number
+  pushedAt: string
+  updatedAt: string
+  topics: string[]
+  visibility: 'public'
+}
+
+export interface FleetHistoryPoint {
+  checkedAt: string
+  score: number
+  sitesUp: number
+  sitesTotal: number
+  managedHeadersFull: number
+  managedSitesTotal: number
+  avgLatencyMs: number
+  publicReposCount: number
+}
+
+export interface FleetSnapshot {
+  version: string
+  mode: 'public'
+  owner: string
+  checkedAt: string
+  score: number
+  summary: {
+    sitesUp: number
+    sitesTotal: number
+    managedHeadersFull: number
+    managedSitesTotal: number
+    avgLatencyMs: number
+    publicReposTotal: number
+    publicReposOwn: number
+    publicReposForks: number
+  }
+  sites: FleetSiteStatus[]
+  repos: FleetRepoItem[]
+}
+
+export interface FleetProbeResponse {
+  url: string
+  finalUrl: string
+  ok: boolean
+  status: number
+  latencyMs: number
+  headers: FleetHeaderEvaluation
+  checkedAt: string
+  error?: string
+}
+
+export interface PrivateFleetRepo {
+  name: string
+  fullName: string
+  visibility: 'public' | 'private'
+  fork: boolean
+  archived: boolean
+  language: string
+  homepage: string
+  pushedAt: string
+  dependabotAlerts: number | null
+  live: {
+    url: string
+    status: number
+    ok: boolean
+    latencyMs: number
+    headersScore: number
+    headersMissing: string[]
+  } | null
+}
+
+export interface PrivateFleetSnapshot {
+  mode: 'private-local'
+  checkedAt: string
+  total: number
+  privateCount: number
+  publicCount: number
+  repos: PrivateFleetRepo[]
+}

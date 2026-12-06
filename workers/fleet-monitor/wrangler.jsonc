@@ -1,0 +1,44 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "edy-appsec-fleet",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-06",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  },
+  "kv_namespaces": [
+    {
+      "binding": "FLEET_KV",
+      "id": "ea6acc21c5354ac9b262d54e30e0d0df"
+    }
+  ],
+  "services": [
+    { "binding": "SVC_EDY_PORTFOLIO", "service": "edy-gomes-portfolio-v2" },
+    { "binding": "SVC_OPENBOT_COLMEIA", "service": "openbot-colmeia" },
+    { "binding": "SVC_EDY_GAMES", "service": "edy-games" },
+    { "binding": "SVC_EDY_ENERGY", "service": "edy-energy" }
+  ],
+  "triggers": {
+    "crons": ["*/30 * * * *"]
+  },
+  "vars": {
+    "GITHUB_OWNER": "EDY075",
+    "ALLOWED_ORIGINS": "https://edy075.github.io,http://127.0.0.1:5195,http://localhost:5195,http://127.0.0.1:4173"
+  }
+  // Secrets opcionais (configurar via `npx wrangler secret put <NOME>`):
+  // - TELEGRAM_BOT_TOKEN
+  // - TELEGRAM_CHAT_ID
+  // - ALERT_WEBHOOK_URL
+  // - FLEET_ADMIN_KEY
+  // - GITHUB_TOKEN
+}

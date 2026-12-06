@@ -261,6 +261,70 @@ export interface Translations {
     licenseBody: string
     emptyLog: string
   }
+  fleet: {
+    title: string
+    subtitle: string
+    modePublicBtn: string
+    modePrivateBtn: string
+    checkNowBtn: string
+    checkingBtn: string
+    retryBtn: string
+    rateLimitedNotice: string
+    zeroLeakTitle: string
+    zeroLeakBody: string
+    kpiScore: string
+    kpiSitesUp: string
+    kpiHeadersFull: string
+    kpiLatency: string
+    kpiPublicRepos: string
+    historyTitle: string
+    historySubtitle: string
+    historyEmpty: string
+    lastCheckLabel: string
+    sparkScoreLabel: string
+    sparkLatencyLabel: string
+    sitesTitle: string
+    sitesSubtitle: string
+    pagesPlatformNote: string
+    inspectHeadersBtn: string
+    hideHeadersBtn: string
+    headerMissingLabel: string
+    probeTitle: string
+    probeSubtitle: string
+    probeInputLabel: string
+    probeBtn: string
+    probingBtn: string
+    reposTitle: string
+    reposSubtitle: string
+    searchPlaceholder: string
+    filters: {
+      all: string
+      live: string
+      own: string
+      forks: string
+    }
+    badgesTitle: string
+    badgesSubtitle: string
+    copyMarkdownBtn: string
+    copiedBtn: string
+    privateTitle: string
+    privateSubtitle: string
+    connectBridgeBtn: string
+    connectingBridgeBtn: string
+    importJsonBtn: string
+    privateEmptyTitle: string
+    privateEmptyBody: string
+    privateTotal: string
+    privateCount: string
+    publicCount: string
+    privateAlerts: string
+    privateFilters: {
+      all: string
+      private: string
+      public: string
+      alerts: string
+    }
+  }
 }
 
 export const TRANSLATIONS: Record<Locale, Translations> = {
@@ -286,6 +350,11 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
         step: '',
         title: 'Alvos e Escopo',
         hint: 'Defina o projeto, escopo e exporte relatórios',
+      },
+      fleet: {
+        step: '',
+        title: 'Frota Ao Vivo',
+        hint: 'Uptime, headers HTTP 6/6, badges SVG e modo privado',
       },
       workflow: {
         step: '',
@@ -624,6 +693,73 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
         'Catálogo metodológico derivado de Claude-BugHunter (Sachin Sharma / elementalsouls/Claude-BugHunter). Código sob MIT e conteúdo metodológico sob CC BY 4.0.',
       emptyLog: 'Nenhum evento registrado nesta sessão.',
     },
+    fleet: {
+      title: 'Painel Vivo de Frota (AppSec + Uptime)',
+      subtitle:
+        'Monitoramento contínuo em Cloudflare Worker com Cron de 30 min, KV, Service Bindings, auditoria de 6 headers e badges SVG ao vivo.',
+      modePublicBtn: 'Frota Pública · Worker',
+      modePrivateBtn: 'Frota Privada · Local',
+      checkNowBtn: 'Re-checar agora',
+      checkingBtn: 'Verificando...',
+      retryBtn: 'Tentar novamente',
+      rateLimitedNotice: 'Aguarde 60 segundos entre verificações manuais públicas (proteção contra abuso).',
+      zeroLeakTitle: 'Arquitetura Híbrida Zero-Vazamento',
+      zeroLeakBody:
+        'A vitrine pública exibe exclusivamente os repositórios e sites públicos de EDY075. Dados dos repositórios privados ficam restritos à Ponte Local ou à importação em memória.',
+      kpiScore: 'Score Público',
+      kpiSitesUp: 'Sites Online',
+      kpiHeadersFull: 'Workers 6/6 Headers',
+      kpiLatency: 'Latência Média',
+      kpiPublicRepos: 'Repos Públicos',
+      historyTitle: 'Histórico Recente (Cron 30 min)',
+      historySubtitle: 'Últimos snapshots gravados automaticamente no Cloudflare KV.',
+      historyEmpty: 'Aguardando primeiros pontos de histórico no KV.',
+      lastCheckLabel: 'Última verificação',
+      sparkScoreLabel: 'Score da Frota (%)',
+      sparkLatencyLabel: 'Latência Média (ms)',
+      sitesTitle: 'Sites Públicos Monitorados Ao Vivo',
+      sitesSubtitle: 'Status HTTP real, latência e validação dos 6 Security Headers essenciais.',
+      pagesPlatformNote: 'GitHub Pages não permite customizar headers de segurança HTTP.',
+      inspectHeadersBtn: 'Inspecionar headers',
+      hideHeadersBtn: 'Ocultar headers',
+      headerMissingLabel: 'ausente',
+      probeTitle: 'Probe SSRF-Safe Sob Demanda',
+      probeSubtitle: 'Audite em tempo real qualquer URL pública HTTPS sem expor rede interna.',
+      probeInputLabel: 'URL pública HTTPS para auditoria de headers',
+      probeBtn: 'Auditar Headers',
+      probingBtn: 'Auditando...',
+      reposTitle: 'Repositórios Públicos (GitHub EDY075)',
+      reposSubtitle: 'Inventário público sincronizado pelo Worker direto da API do GitHub.',
+      searchPlaceholder: 'Buscar por nome, linguagem ou tópico...',
+      filters: {
+        all: 'Todos',
+        live: 'Com site',
+        own: 'Próprios',
+        forks: 'Forks',
+      },
+      badgesTitle: 'Badges SVG Dinâmicos para README',
+      badgesSubtitle: 'Servidos da borda da Cloudflare com atualização contínua.',
+      copyMarkdownBtn: 'Copiar Markdown',
+      copiedBtn: 'Copiado',
+      privateTitle: 'Modo Privado Local (Inventário Completo)',
+      privateSubtitle: 'Carrega seus 38 repositórios e alertas apenas nesta sessão em memória (nunca gravado no bundle ou localStorage).',
+      connectBridgeBtn: 'Conectar Ponte Local',
+      connectingBridgeBtn: 'Conectando...',
+      importJsonBtn: 'Importar JSON local',
+      privateEmptyTitle: 'Nenhum inventário privado carregado na memória',
+      privateEmptyBody:
+        'Inicie a Ponte Local autenticada (127.0.0.1:4295) para consultar os 38 repositórios com gh CLI ou importe um relatório JSON local.',
+      privateTotal: 'Total de Repos',
+      privateCount: 'Privados',
+      publicCount: 'Públicos',
+      privateAlerts: 'Alertas Dependabot',
+      privateFilters: {
+        all: 'Todos',
+        private: 'Privados',
+        public: 'Públicos',
+        alerts: 'Com Alertas',
+      },
+    },
   },
 
   en: {
@@ -648,6 +784,11 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
         step: '',
         title: 'Targets & Scope',
         hint: 'Define targets, scope and export reports',
+      },
+      fleet: {
+        step: '',
+        title: 'Live Fleet',
+        hint: 'Uptime, 6/6 HTTP headers, SVG badges & local private mode',
       },
       workflow: {
         step: '',
@@ -986,6 +1127,73 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
         'Methodological catalog derived from Claude-BugHunter (Sachin Sharma / elementalsouls/Claude-BugHunter). Code under MIT; methodology content under CC BY 4.0.',
       emptyLog: 'No events recorded yet.',
     },
+    fleet: {
+      title: 'Live Fleet Monitor (AppSec + Uptime)',
+      subtitle:
+        'Continuous Cloudflare Worker monitoring with 30-min Cron, KV storage, Service Bindings, 6-header checks and live SVG badges.',
+      modePublicBtn: 'Public Fleet · Worker',
+      modePrivateBtn: 'Private Fleet · Local',
+      checkNowBtn: 'Re-check now',
+      checkingBtn: 'Checking...',
+      retryBtn: 'Try again',
+      rateLimitedNotice: 'Please wait 60 seconds between public manual re-checks.',
+      zeroLeakTitle: 'Zero-Leak Hybrid Architecture',
+      zeroLeakBody:
+        'The public showcase only displays EDY075 public repositories and live sites. Private repository metrics remain strictly in your Local Bridge or browser session memory.',
+      kpiScore: 'Public Score',
+      kpiSitesUp: 'Sites Up',
+      kpiHeadersFull: 'Workers 6/6 Headers',
+      kpiLatency: 'Avg Latency',
+      kpiPublicRepos: 'Public Repos',
+      historyTitle: 'Recent History (30-min Cron)',
+      historySubtitle: 'Latest snapshots persisted in Cloudflare KV.',
+      historyEmpty: 'Waiting for first history data points in KV.',
+      lastCheckLabel: 'Last check',
+      sparkScoreLabel: 'Fleet Score (%)',
+      sparkLatencyLabel: 'Average Latency (ms)',
+      sitesTitle: 'Live Monitored Public Sites',
+      sitesSubtitle: 'Real HTTP status, latency and validation of 6 essential security headers.',
+      pagesPlatformNote: 'GitHub Pages does not support custom HTTP response headers.',
+      inspectHeadersBtn: 'Inspect headers',
+      hideHeadersBtn: 'Hide headers',
+      headerMissingLabel: 'missing',
+      probeTitle: 'On-Demand SSRF-Safe Live Probe',
+      probeSubtitle: 'Audit any public HTTPS URL on demand while blocking internal/metadata ranges.',
+      probeInputLabel: 'Public HTTPS URL for security header audit',
+      probeBtn: 'Audit Headers',
+      probingBtn: 'Auditing...',
+      reposTitle: 'Public Repositories (GitHub EDY075)',
+      reposSubtitle: 'Public inventory synced by the Worker directly from the GitHub API.',
+      searchPlaceholder: 'Search by name, language or topic...',
+      filters: {
+        all: 'All',
+        live: 'With live URL',
+        own: 'Owned',
+        forks: 'Forks',
+      },
+      badgesTitle: 'Live SVG Badges for README',
+      badgesSubtitle: 'Served at the Cloudflare edge and continuously updated.',
+      copyMarkdownBtn: 'Copy Markdown',
+      copiedBtn: 'Copied',
+      privateTitle: 'Local Private Mode (Full Inventory)',
+      privateSubtitle: 'Loads all 38 repositories strictly in transient browser memory (never saved to bundle or localStorage).',
+      connectBridgeBtn: 'Connect Local Bridge',
+      connectingBridgeBtn: 'Connecting...',
+      importJsonBtn: 'Import local JSON',
+      privateEmptyTitle: 'No private inventory loaded in memory',
+      privateEmptyBody:
+        'Start the authenticated Local Bridge (127.0.0.1:4295) to query all 38 repositories via gh CLI or import a local JSON report.',
+      privateTotal: 'Total Repos',
+      privateCount: 'Private',
+      publicCount: 'Public',
+      privateAlerts: 'Dependabot Alerts',
+      privateFilters: {
+        all: 'All',
+        private: 'Private',
+        public: 'Public',
+        alerts: 'With Alerts',
+      },
+    },
   },
 
   es: {
@@ -1010,6 +1218,11 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
         step: '',
         title: 'Objetivos y Alcance',
         hint: 'Define el proyecto, alcance y exporta informes',
+      },
+      fleet: {
+        step: '',
+        title: 'Flota en Vivo',
+        hint: 'Uptime, headers HTTP 6/6, badges SVG y modo privado',
       },
       workflow: {
         step: '',
@@ -1347,6 +1560,73 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       licenseBody:
         'Catálogo metodológico derivado de Claude-BugHunter (Sachin Sharma / elementalsouls/Claude-BugHunter). Código bajo MIT; contenido bajo CC BY 4.0.',
       emptyLog: 'Sin eventos registrados todavía.',
+    },
+    fleet: {
+      title: 'Panel Vivo de Flota (AppSec + Uptime)',
+      subtitle:
+        'Monitoreo continuo en Cloudflare Worker con Cron cada 30 min, KV, Service Bindings, auditoría de 6 headers y badges SVG.',
+      modePublicBtn: 'Flota Pública · Worker',
+      modePrivateBtn: 'Flota Privada · Local',
+      checkNowBtn: 'Verificar ahora',
+      checkingBtn: 'Verificando...',
+      retryBtn: 'Reintentar',
+      rateLimitedNotice: 'Espera 60 segundos entre verificaciones manuales públicas.',
+      zeroLeakTitle: 'Arquitectura Híbrida Cero Fugas',
+      zeroLeakBody:
+        'La vista pública muestra exclusivamente repositorios y sitios públicos de EDY075. Los repositorios privados solo existen en el Puente Local o en memoria de sesión.',
+      kpiScore: 'Score Público',
+      kpiSitesUp: 'Sitios Activos',
+      kpiHeadersFull: 'Workers 6/6 Headers',
+      kpiLatency: 'Latencia Media',
+      kpiPublicRepos: 'Repos Públicos',
+      historyTitle: 'Historial Reciente (Cron 30 min)',
+      historySubtitle: 'Últimas capturas almacenadas en Cloudflare KV.',
+      historyEmpty: 'Esperando los primeros puntos de historial en KV.',
+      lastCheckLabel: 'Última verificación',
+      sparkScoreLabel: 'Score de la Flota (%)',
+      sparkLatencyLabel: 'Latencia Media (ms)',
+      sitesTitle: 'Sitios Públicos Monitoreados en Vivo',
+      sitesSubtitle: 'Estado HTTP real, latencia y validación de 6 headers de seguridad.',
+      pagesPlatformNote: 'GitHub Pages no permite personalizar encabezados HTTP.',
+      inspectHeadersBtn: 'Inspeccionar headers',
+      hideHeadersBtn: 'Ocultar headers',
+      headerMissingLabel: 'ausente',
+      probeTitle: 'Sonda SSRF-Safe en Tiempo Real',
+      probeSubtitle: 'Audita cualquier URL pública HTTPS bloqueando rangos privados y metadatos.',
+      probeInputLabel: 'URL pública HTTPS para auditar encabezados',
+      probeBtn: 'Auditar Headers',
+      probingBtn: 'Auditando...',
+      reposTitle: 'Repositorios Públicos (GitHub EDY075)',
+      reposSubtitle: 'Inventario público sincronizado desde la API de GitHub.',
+      searchPlaceholder: 'Buscar por nombre, lenguaje o tema...',
+      filters: {
+        all: 'Todos',
+        live: 'Con sitio',
+        own: 'Propios',
+        forks: 'Forks',
+      },
+      badgesTitle: 'Badges SVG Dinámicos para README',
+      badgesSubtitle: 'Servidos desde el borde de Cloudflare con actualización continua.',
+      copyMarkdownBtn: 'Copiar Markdown',
+      copiedBtn: 'Copiado',
+      privateTitle: 'Modo Privado Local (Inventario Completo)',
+      privateSubtitle: 'Carga los 38 repositorios solo en memoria de sesión (nunca en el bundle ni localStorage).',
+      connectBridgeBtn: 'Conectar Puente Local',
+      connectingBridgeBtn: 'Conectando...',
+      importJsonBtn: 'Importar JSON local',
+      privateEmptyTitle: 'Ningún inventario privado cargado en memoria',
+      privateEmptyBody:
+        'Inicia el Puente Local autenticado (127.0.0.1:4295) para consultar los 38 repositorios con gh CLI o importa un informe JSON local.',
+      privateTotal: 'Total de Repos',
+      privateCount: 'Privados',
+      publicCount: 'Públicos',
+      privateAlerts: 'Alertas Dependabot',
+      privateFilters: {
+        all: 'Todos',
+        private: 'Privados',
+        public: 'Públicos',
+        alerts: 'Con Alertas',
+      },
     },
   },
 }

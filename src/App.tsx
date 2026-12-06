@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  Activity,
   BookOpen,
   Bot,
   Check,
@@ -51,6 +52,9 @@ import { CommandPalette } from './components/CommandPalette'
 
 const EngagementsView = lazy(() =>
   import('./components/EngagementsView').then((m) => ({ default: m.EngagementsView })),
+)
+const FleetMonitorView = lazy(() =>
+  import('./components/FleetMonitorView').then((m) => ({ default: m.FleetMonitorView })),
 )
 const WorkflowMapView = lazy(() =>
   import('./components/WorkflowMapView').then((m) => ({ default: m.WorkflowMapView })),
@@ -128,7 +132,7 @@ function loadInitialAccounts(): LlmAccountProfile[] {
 
 const SKILLS = catalogIndex.skills as SkillIndexItem[]
 const COMMANDS = catalogIndex.commands as CommandIndexItem[]
-const VALID_TABS: TabId[] = ['overview', 'workflow', 'agent', 'catalog', 'researcher', 'gate', 'audit']
+const VALID_TABS: TabId[] = ['overview', 'fleet', 'workflow', 'agent', 'catalog', 'researcher', 'gate', 'audit']
 const VALID_THEMES: ThemeId[] = ['linen', 'obsidian', 'slate', 'espresso']
 const VALID_LOCALES: Locale[] = ['pt-BR', 'en', 'es']
 
@@ -605,6 +609,7 @@ export function App() {
       label: g1,
       items: [
         { id: 'overview', badge: String(engagements.length), icon: FolderGit2 },
+        { id: 'fleet', badge: 'Live', icon: Activity },
         { id: 'workflow', badge: String(activeEngagement.findings.length), icon: GitFork },
       ],
     },
@@ -838,6 +843,15 @@ export function App() {
                 onExportOwnerReport={handleExportOwnerReport}
                 onOpenWorkflowMap={() => switchTab('workflow')}
                 onOpenAgent={() => switchTab('agent')}
+              />
+            )}
+
+            {activeTab === 'fleet' && (
+              <FleetMonitorView
+                t={t}
+                onLogCheck={(summary) =>
+                  recordAudit('FLEET_CHECK_RUN', 'EDY Fleet Monitor', summary)
+                }
               />
             )}
 

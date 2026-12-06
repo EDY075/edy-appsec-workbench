@@ -59,7 +59,7 @@ export function CommandPalette({
 
   const items = useMemo<PaletteItem[]>(() => {
     const list: PaletteItem[] = []
-    const tabs: TabId[] = ['overview', 'workflow', 'agent', 'catalog', 'researcher', 'gate', 'audit']
+    const tabs: TabId[] = ['overview', 'fleet', 'workflow', 'agent', 'catalog', 'researcher', 'gate', 'audit']
     for (const id of tabs) {
       list.push({
         id: `tab-${id}`,

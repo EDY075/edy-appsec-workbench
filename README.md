@@ -4,6 +4,9 @@
 
 <p align="center">
   <a href="https://edy075.github.io/edy-appsec-workbench/"><img alt="Demo ao vivo" src="https://img.shields.io/badge/Demo-GitHub%20Pages-1e4d3b?style=flat-square"></a>
+  <a href="https://edy075.github.io/edy-appsec-workbench/?tab=fleet"><img alt="Score da Frota ao vivo" src="https://edy-appsec-fleet.edy-scanurl-family-worker.workers.dev/badge/fleet.svg"></a>
+  <a href="https://edy-appsec-fleet.edy-scanurl-family-worker.workers.dev/api/fleet"><img alt="Headers 6/6 em Workers" src="https://edy-appsec-fleet.edy-scanurl-family-worker.workers.dev/badge/headers.svg"></a>
+  <a href="https://edy-appsec-fleet.edy-scanurl-family-worker.workers.dev/api/fleet"><img alt="Uptime da Frota Pública" src="https://edy-appsec-fleet.edy-scanurl-family-worker.workers.dev/badge/uptime.svg"></a>
   <img alt="React 19" src="https://img.shields.io/badge/React-19-149eca?style=flat-square&logo=react&logoColor=white">
   <img alt="TypeScript 5.8" src="https://img.shields.io/badge/TypeScript-5.8-3178c6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="Vite 6" src="https://img.shields.io/badge/Vite-6-646cff?style=flat-square&logo=vite&logoColor=white">
@@ -81,6 +84,31 @@ Onde o **EDY AppSec Workbench** se encaixa no portfólio de cibersegurança defe
 - **Central Multi-LLM (12 provedores BYOK):** OpenRouter, OpenAI/Codex, Gemini, Claude, Groq, DeepSeek, Mistral, Grok, OpenCode, Ollama e LM Studio, com rotação em `HTTP 429` e chaves apenas em memória.
 - **Relatórios & Provas `SHA-256`:** exportação `HTML`, `PDF`, `Markdown`, `JSON` e **Relatório p/ Dono** (linguagem simples), além de trilha forense encadeada e servidor Node append-only opcional.
 - **Experiência & Acessibilidade:** **4 temas táteis** (`Bege Claro`, `Obsidian`, `Slate Azul`, `Espresso Cobre`), **3 idiomas** (`PT-BR`, `EN`, `ES`), **PWA** e estritamente 2 famílias tipográficas locais.
+- **Painel Vivo de Frota (`Frota Ao Vivo`):** Cloudflare Worker (`edy-appsec-fleet`) com Cron a cada 30 min, KV, Service Bindings, verificação SSRF-safe sob demanda (`/api/probe`), badges SVG ao vivo e Modo Privado Local isolado via `GET /api/fleet/private`.
+
+---
+
+## Painel Vivo de Frota (`workers/fleet-monitor`)
+
+O módulo **`edy-appsec-fleet`** roda na borda da Cloudflare (`workers/fleet-monitor/`) e segue uma **arquitetura híbrida zero-vazamento**:
+
+- **Modo Público (Worker + GitHub Pages):** audita exclusivamente os sites e repositórios públicos da conta `EDY075` (via GitHub REST API + Service Bindings em `wrangler.jsonc`), grava histórico em **Cloudflare KV** a cada 30 minutos (`*/30 * * * *`) e publica badges SVG em `/badge/*.svg`.
+- **Modo Privado Local (`127.0.0.1:4295`):** consultado apenas sob autenticação local via `GET /api/fleet/private` em [server/audit-server.mjs](server/audit-server.mjs) (ou importação em memória de JSON), sem jamais persistir dados privados no código-fonte, `dist/` ou `localStorage`.
+
+### Alertas opcionais via Telegram / Webhook
+
+Para ativar notificações automáticas quando algum site sair do ar ou perder algum dos 6 security headers:
+
+```powershell
+cd workers/fleet-monitor
+npx wrangler secret put TELEGRAM_BOT_TOKEN
+npx wrangler secret put TELEGRAM_CHAT_ID
+# ou webhook HTTP genérico (Discord, Slack, n8n, endpoint próprio):
+npx wrangler secret put ALERT_WEBHOOK_URL
+# opcional para liberar re-cheque manual sem rate limit e incluir token GitHub:
+npx wrangler secret put FLEET_ADMIN_KEY
+npx wrangler secret put GITHUB_TOKEN
+```
 
 ---
 

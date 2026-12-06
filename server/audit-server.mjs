@@ -375,6 +375,120 @@ async function passiveCheckHeaders(rawUrl) {
   }
 }
 
+function runGhJson(args) {
+  return new Promise((resolve, reject) => {
+    const cmd = process.platform === 'win32' ? 'gh.exe' : 'gh'
+    execFile(cmd, args, { timeout: 25000, maxBuffer: 6 * 1024 * 1024 }, (err, stdout, stderr) => {
+      if (err) return reject(new Error(stderr?.trim() || err.message))
+      try {
+        resolve(JSON.parse(stdout))
+      } catch {
+        reject(new Error('Resposta JSON inválida do GitHub CLI.'))
+      }
+    })
+  })
+}
+
+async function mapWithConcurrency(items, limit, fn) {
+  const results = new Array(items.length)
+  let nextIdx = 0
+  async function worker() {
+    while (nextIdx < items.length) {
+      const idx = nextIdx++
+      results[idx] = await fn(items[idx], idx)
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()))
+  return results
+}
+
+async function probePrivateLiveSite(rawUrl) {
+  if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) return null
+  try {
+    const started = Date.now()
+    const res = await fetch(rawUrl, {
+      method: 'GET',
+      redirect: 'follow',
+      signal: AbortSignal.timeout(7000),
+      headers: { 'User-Agent': 'EDY-AppSec-Local-Fleet/1.0' },
+    })
+    const wanted = [
+      'content-security-policy',
+      'strict-transport-security',
+      'x-frame-options',
+      'x-content-type-options',
+      'referrer-policy',
+      'permissions-policy',
+    ]
+    const missing = wanted.filter((h) => !res.headers.get(h))
+    await res.body?.cancel()
+    return {
+      url: rawUrl,
+      status: res.status,
+      ok: res.status >= 200 && res.status < 400,
+      latencyMs: Date.now() - started,
+      headersScore: wanted.length - missing.length,
+      headersMissing: missing,
+    }
+  } catch (err) {
+    return {
+      url: rawUrl,
+      status: 0,
+      ok: false,
+      latencyMs: 0,
+      headersScore: 0,
+      headersMissing: [],
+      error: err instanceof Error ? err.message : 'Probe error',
+    }
+  }
+}
+
+async function collectPrivateFleet() {
+  let repos
+  try {
+    repos = await runGhJson(['api', 'user/repos?affiliation=owner&per_page=100&sort=pushed'])
+  } catch (err) {
+    throw new Error(`GH_CLI_UNAVAILABLE: ${err instanceof Error ? err.message : String(err)}`)
+  }
+  if (!Array.isArray(repos)) {
+    throw new Error('GH_CLI_UNAVAILABLE: lista de repositórios indisponível')
+  }
+
+  const mapped = await mapWithConcurrency(repos, 6, async (r) => {
+    let depAlerts = null
+    if (!r.fork) {
+      try {
+        const dep = await runGhJson(['api', `repos/${r.full_name}/dependabot/alerts?state=open&per_page=100`])
+        if (Array.isArray(dep)) depAlerts = dep.length
+      } catch {
+        depAlerts = null
+      }
+    }
+    const live = r.homepage ? await probePrivateLiveSite(String(r.homepage).trim()) : null
+    return {
+      name: r.name,
+      fullName: r.full_name,
+      visibility: r.private ? 'private' : 'public',
+      fork: Boolean(r.fork),
+      archived: Boolean(r.archived),
+      language: r.language || 'Markdown / Docs',
+      homepage: (r.homepage || '').trim(),
+      pushedAt: r.pushed_at || '',
+      dependabotAlerts: depAlerts,
+      live,
+    }
+  })
+
+  return {
+    mode: 'private-local',
+    checkedAt: new Date().toISOString(),
+    total: mapped.length,
+    privateCount: mapped.filter((r) => r.visibility === 'private').length,
+    publicCount: mapped.filter((r) => r.visibility === 'public').length,
+    repos: mapped,
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   const reqOrigin = String(req.headers.origin || '')
   const reply = (status, data, extraHeaders = {}) => sendJson(res, status, data, extraHeaders, reqOrigin)
@@ -493,6 +607,17 @@ const server = http.createServer(async (req, res) => {
   if (req.url === '/api/audit/events' && req.method === 'GET') {
     if (!session) return reply(401, { error: 'Sessão não autenticada.' })
     return reply(200, { events: readChain() })
+  }
+
+  // Coleta local privada completa (38 repos via gh CLI autenticado na máquina — nunca enviada ao Worker público)
+  if (req.url === '/api/fleet/private' && req.method === 'GET') {
+    if (!session) return reply(401, { error: 'Sessão não autenticada.' })
+    try {
+      const fleet = await collectPrivateFleet()
+      return reply(200, fleet)
+    } catch (err) {
+      return reply(503, { error: err instanceof Error ? err.message : 'Falha na ponte privada local' })
+    }
   }
 
   if (req.url === '/api/audit/events' && req.method === 'POST') {
