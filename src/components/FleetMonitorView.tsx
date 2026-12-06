@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
   Activity,
   AlertTriangle,
@@ -31,10 +31,12 @@ import {
   fetchPublicFleet,
   fetchPublicHistory,
   FleetApiError,
+  parseImportedAuditJson,
   probeLiveUrl,
+  readCachedPublicFleet,
+  readCachedPublicHistory,
   triggerLiveFleetCheck,
 } from '../lib/fleetClient'
-import { parseImportedAuditJson } from '../lib/fleetClient'
 
 interface FleetMonitorViewProps {
   t: Translations
@@ -59,6 +61,12 @@ const ALL_HEADERS: FleetSecurityHeaderName[] = [
   'permissions-policy',
 ]
 
+const PROBE_PRESETS = [
+  { label: 'EDY Portfolio', url: 'https://edy-gomes-portfolio-v2.edy-scanurl-family-worker.workers.dev/' },
+  { label: 'EDY ScanURL', url: 'https://edy-scanurl-family.pages.dev/' },
+  { label: 'AppSec Workbench', url: 'https://edy075.github.io/edy-appsec-workbench/' },
+]
+
 function formatShortDate(iso: string): string {
   if (!iso) return '—'
   const d = new Date(iso)
@@ -71,53 +79,208 @@ function formatShortDate(iso: string): string {
   })
 }
 
-function buildSparklinePoints(
-  values: number[],
-  width: number,
-  height: number,
-  padX = 8,
-  padY = 10,
-): string {
-  if (values.length === 0) return ''
-  const min = Math.min(...values, 0)
-  const max = Math.max(...values, 100)
-  const span = Math.max(1, max - min)
-  if (values.length === 1) {
-    const y = height - padY - ((values[0] - min) / span) * (height - padY * 2)
-    return `${padX},${y.toFixed(1)} ${width - padX},${y.toFixed(1)}`
-  }
-  return values
-    .map((v, idx) => {
-      const x = padX + (idx / (values.length - 1)) * (width - padX * 2)
-      const y = height - padY - ((v - min) / span) * (height - padY * 2)
-      return `${x.toFixed(1)},${y.toFixed(1)}`
-    })
-    .join(' ')
+function FleetScoreGauge({
+  score,
+  label,
+  subtitle,
+  liveLabel,
+}: {
+  score: number
+  label: string
+  subtitle: string
+  liveLabel: string
+}) {
+  const radius = 54
+  const circumference = 2 * Math.PI * radius
+  const clamped = Math.max(0, Math.min(100, score))
+  const offset = circumference - (clamped / 100) * circumference
+  const toneClass = clamped >= 90 ? 'ok' : clamped >= 70 ? 'warn' : 'danger'
+
+  return (
+    <div className="fleet-gauge-box">
+      <div className="fleet-gauge-wrap">
+        <svg viewBox="0 0 132 132" className="fleet-gauge-svg" role="img" aria-label={`${label}: ${clamped}/100`}>
+          <circle cx="66" cy="66" r={radius} className="fleet-gauge-track" />
+          <circle
+            cx="66"
+            cy="66"
+            r={radius}
+            className={`fleet-gauge-arc ${toneClass}`}
+            strokeDasharray={circumference}
+            strokeDashoffset={offset}
+          />
+        </svg>
+        <div className="fleet-gauge-center">
+          <span className="fleet-gauge-number tabular">{clamped}</span>
+          <span className="fleet-gauge-max tabular">/100</span>
+        </div>
+      </div>
+
+      <div className="fleet-gauge-meta">
+        <span className="fleet-live-pill">
+          <span className="fleet-live-dot" aria-hidden="true" />
+          {liveLabel}
+        </span>
+        <strong className="fleet-hero-title">{label}</strong>
+        <p className="muted-copy">{subtitle}</p>
+      </div>
+    </div>
+  )
+}
+
+interface ChartCoord {
+  x: number
+  y: number
+  value: number
+  point: FleetHistoryPoint
+}
+
+function FleetAreaChart({
+  title,
+  history,
+  metric,
+  unit,
+  colorVar,
+  selectedIndex,
+  onSelectIndex,
+}: {
+  title: string
+  history: FleetHistoryPoint[]
+  metric: 'score' | 'avgLatencyMs'
+  unit: string
+  colorVar: string
+  selectedIndex: number
+  onSelectIndex: (idx: number) => void
+}) {
+  const gradId = useId()
+  const width = 560
+  const height = 108
+  const padX = 14
+  const padTop = 14
+  const padBottom = 16
+
+  const values = history.map((h) => h[metric])
+  const rawMin = metric === 'score' ? 0 : Math.min(...values, 0)
+  const rawMax = metric === 'score' ? 100 : Math.max(...values, 50)
+  const span = Math.max(1, rawMax - rawMin)
+
+  const coords: ChartCoord[] = history.map((point, idx) => {
+    const x =
+      history.length <= 1
+        ? width / 2
+        : padX + (idx / (history.length - 1)) * (width - padX * 2)
+    const ratio = (point[metric] - rawMin) / span
+    const y = height - padBottom - ratio * (height - padTop - padBottom)
+    return { x, y, value: point[metric], point }
+  })
+
+  const linePoints = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ')
+  const areaPoints =
+    coords.length > 0
+      ? `${coords[0].x.toFixed(1)},${height - padBottom} ${linePoints} ${coords[coords.length - 1].x.toFixed(1)},${height - padBottom}`
+      : ''
+
+  const activeCoord = coords[selectedIndex] ?? coords[coords.length - 1]
+
+  return (
+    <div className="fleet-chart-box">
+      <div className="fleet-spark-head">
+        <span>{title}</span>
+        <strong className="tabular" style={{ color: colorVar }}>
+          {activeCoord ? `${activeCoord.value}${unit}` : '—'}
+        </strong>
+      </div>
+      <svg viewBox={`0 0 ${width} ${height}`} className="fleet-area-svg" role="img" aria-label={title}>
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={colorVar} stopOpacity="0.28" />
+            <stop offset="100%" stopColor={colorVar} stopOpacity="0.02" />
+          </linearGradient>
+        </defs>
+
+        <line x1={padX} y1={padTop} x2={width - padX} y2={padTop} className="fleet-grid-line" />
+        <line
+          x1={padX}
+          y1={(padTop + height - padBottom) / 2}
+          x2={width - padX}
+          y2={(padTop + height - padBottom) / 2}
+          className="fleet-grid-line"
+        />
+        <line
+          x1={padX}
+          y1={height - padBottom}
+          x2={width - padX}
+          y2={height - padBottom}
+          className="fleet-grid-line"
+        />
+
+        {areaPoints && <polygon fill={`url(#${gradId})`} points={areaPoints} />}
+        {linePoints && (
+          <polyline
+            fill="none"
+            stroke={colorVar}
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            points={linePoints}
+          />
+        )}
+
+        {coords.map((c, idx) => {
+          const isSelected = idx === selectedIndex
+          return (
+            <circle
+              key={`${c.point.checkedAt}-${idx}`}
+              cx={c.x}
+              cy={c.y}
+              r={isSelected ? 5 : 3.2}
+              fill={isSelected ? colorVar : 'var(--surface)'}
+              stroke={colorVar}
+              strokeWidth={isSelected ? 2.5 : 1.75}
+              className="fleet-chart-dot"
+              tabIndex={0}
+              role="button"
+              aria-label={`${title}: ${c.value}${unit} em ${formatShortDate(c.point.checkedAt)}`}
+              onMouseEnter={() => onSelectIndex(idx)}
+              onFocus={() => onSelectIndex(idx)}
+              onClick={() => onSelectIndex(idx)}
+            />
+          )
+        })}
+      </svg>
+    </div>
+  )
 }
 
 export function FleetMonitorView({ t, onLogCheck }: FleetMonitorViewProps) {
   const ft = t.fleet
 
+  const initialFleet = useMemo(() => readCachedPublicFleet(), [])
+  const initialHistory = useMemo(() => readCachedPublicHistory(), [])
+
   const [mode, setMode] = useState<'public' | 'private'>('public')
-  const [snapshot, setSnapshot] = useState<FleetSnapshot | null>(null)
-  const [history, setHistory] = useState<FleetHistoryPoint[]>([])
-  const [loading, setLoading] = useState<boolean>(true)
+  const [snapshot, setSnapshot] = useState<FleetSnapshot | null>(initialFleet)
+  const [history, setHistory] = useState<FleetHistoryPoint[]>(initialHistory)
+  const [loading, setLoading] = useState<boolean>(!initialFleet)
   const [checking, setChecking] = useState<boolean>(false)
   const [errorMsg, setErrorMsg] = useState<string>('')
   const [statusNotice, setStatusNotice] = useState<string>('')
+  const [selectedHistoryIdx, setSelectedHistoryIdx] = useState<number>(
+    Math.max(0, initialHistory.length - 1),
+  )
 
   const [expandedSiteIds, setExpandedSiteIds] = useState<Record<string, boolean>>({})
   const [repoFilter, setRepoFilter] = useState<'all' | 'live' | 'own' | 'forks'>('all')
   const [repoQuery, setRepoQuery] = useState<string>('')
 
-  const [probeInput, setProbeInput] = useState<string>('https://edy075.github.io/EDY-Portfolio/')
+  const [probeInput, setProbeInput] = useState<string>(PROBE_PRESETS[0].url)
   const [probing, setProbing] = useState<boolean>(false)
   const [probeError, setProbeError] = useState<string>('')
   const [probeResult, setProbeResult] = useState<FleetProbeResponse | null>(null)
 
   const [copiedId, setCopiedId] = useState<string>('')
 
-  // Estado estritamente em memória (nunca salvo em localStorage) para Modo Privado Local
+  // Estado estritamente em memória (nunca salvo em localStorage ou sessionStorage)
   const [privateFleet, setPrivateFleet] = useState<PrivateFleetSnapshot | null>(null)
   const [privateLoading, setPrivateLoading] = useState<boolean>(false)
   const [privateError, setPrivateError] = useState<string>('')
@@ -128,24 +291,28 @@ export function FleetMonitorView({ t, onLogCheck }: FleetMonitorViewProps) {
   const badgeSnippets = useMemo(() => buildBadgeSnippets(DEFAULT_FLEET_API_BASE), [])
 
   const loadPublicData = async () => {
-    setLoading(true)
+    if (!snapshot) setLoading(true)
     setErrorMsg('')
     try {
       const [fleetRes, histRes] = await Promise.all([
         fetchPublicFleet(DEFAULT_FLEET_API_BASE),
-        fetchPublicHistory(DEFAULT_FLEET_API_BASE).catch(() => []),
+        fetchPublicHistory(DEFAULT_FLEET_API_BASE).catch(() => history),
       ])
       setSnapshot(fleetRes)
       setHistory(histRes)
+      setSelectedHistoryIdx(Math.max(0, histRes.length - 1))
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : String(err))
+      if (!snapshot) {
+        setErrorMsg(err instanceof Error ? err.message : String(err))
+      }
     } finally {
       setLoading(false)
     }
   }
 
   useEffect(() => {
-    loadPublicData()
+    void loadPublicData()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const handleManualCheck = async () => {
@@ -157,6 +324,7 @@ export function FleetMonitorView({ t, onLogCheck }: FleetMonitorViewProps) {
       setSnapshot(updated)
       const hist = await fetchPublicHistory(DEFAULT_FLEET_API_BASE).catch(() => history)
       setHistory(hist)
+      setSelectedHistoryIdx(Math.max(0, hist.length - 1))
       const msg = `${updated.score}/100 · ${updated.summary.sitesUp}/${updated.summary.sitesTotal} UP · ${updated.summary.managedHeadersFull}/${updated.summary.managedSitesTotal} 6/6`
       setStatusNotice(msg)
       onLogCheck(`Verificação ao vivo da frota pública concluída (${msg}).`)
@@ -171,13 +339,12 @@ export function FleetMonitorView({ t, onLogCheck }: FleetMonitorViewProps) {
     }
   }
 
-  const handleProbeSubmit = async (ev: React.FormEvent) => {
-    ev.preventDefault()
-    if (!probeInput.trim()) return
+  const runProbeUrl = async (targetUrl: string) => {
+    if (!targetUrl.trim()) return
     setProbing(true)
     setProbeError('')
     try {
-      const res = await probeLiveUrl(probeInput.trim(), DEFAULT_FLEET_API_BASE)
+      const res = await probeLiveUrl(targetUrl.trim(), DEFAULT_FLEET_API_BASE)
       setProbeResult(res)
       onLogCheck(`Probe SSRF-safe executado em ${res.finalUrl}: HTTP ${res.status} (${res.headers.score}/${res.headers.max}).`)
     } catch (err) {
@@ -186,6 +353,11 @@ export function FleetMonitorView({ t, onLogCheck }: FleetMonitorViewProps) {
     } finally {
       setProbing(false)
     }
+  }
+
+  const handleProbeSubmit = async (ev: React.FormEvent) => {
+    ev.preventDefault()
+    await runProbeUrl(probeInput)
   }
 
   const handleCopySnippet = async (id: string, text: string) => {
@@ -259,14 +431,7 @@ export function FleetMonitorView({ t, onLogCheck }: FleetMonitorViewProps) {
     })
   }, [privateFleet, privateFilter, privateQuery])
 
-  const sparkScorePoints = useMemo(
-    () => buildSparklinePoints(history.map((h) => h.score), 580, 76),
-    [history],
-  )
-  const sparkLatencyPoints = useMemo(
-    () => buildSparklinePoints(history.map((h) => h.avgLatencyMs), 580, 76),
-    [history],
-  )
+  const activeHistoryPoint = history[selectedHistoryIdx] ?? history[history.length - 1] ?? null
 
   return (
     <div className="fleet-view">
@@ -340,43 +505,58 @@ export function FleetMonitorView({ t, onLogCheck }: FleetMonitorViewProps) {
             </div>
           )}
 
-          {/* KPIs */}
-          <div className="stat-grid">
-            <div className="stat-card">
-              <div className="stat-val accent tabular">
-                {snapshot ? `${snapshot.score}/100` : loading ? '...' : '—'}
+          {/* Hero NOC com Gauge Circular SVG + KPIs */}
+          {loading && !snapshot ? (
+            <section className="card fleet-hero-skeleton" aria-busy="true" aria-label={ft.title}>
+              <div className="fleet-skeleton-bar" style={{ width: '42%', height: 22 }} />
+              <div className="fleet-skeleton-grid">
+                <div className="fleet-skeleton-box" />
+                <div className="fleet-skeleton-box" />
+                <div className="fleet-skeleton-box" />
+                <div className="fleet-skeleton-box" />
               </div>
-              <div className="stat-label">{ft.kpiScore}</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-val accent tabular">
-                {snapshot ? `${snapshot.summary.sitesUp}/${snapshot.summary.sitesTotal}` : '—'}
-              </div>
-              <div className="stat-label">{ft.kpiSitesUp}</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-val accent tabular">
-                {snapshot
-                  ? `${snapshot.summary.managedHeadersFull}/${snapshot.summary.managedSitesTotal}`
-                  : '—'}
-              </div>
-              <div className="stat-label">{ft.kpiHeadersFull}</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-val tabular">
-                {snapshot ? `${snapshot.summary.avgLatencyMs}ms` : '—'}
-              </div>
-              <div className="stat-label">{ft.kpiLatency}</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-val tabular">
-                {snapshot ? snapshot.summary.publicReposTotal : '—'}
-              </div>
-              <div className="stat-label">{ft.kpiPublicRepos}</div>
-            </div>
-          </div>
+            </section>
+          ) : (
+            <section className="card fleet-hero">
+              <FleetScoreGauge
+                score={snapshot?.score ?? 0}
+                label={ft.kpiScore}
+                subtitle={ft.gaugeSubtitle}
+                liveLabel={ft.liveBadgeLabel}
+              />
 
-          {/* Histórico 24h (Cron Cloudflare Worker) */}
+              <div className="fleet-hero-kpis">
+                <div className="stat-card">
+                  <div className="stat-val accent tabular">
+                    {snapshot ? `${snapshot.summary.sitesUp}/${snapshot.summary.sitesTotal}` : '—'}
+                  </div>
+                  <div className="stat-label">{ft.kpiSitesUp}</div>
+                </div>
+                <div className="stat-card">
+                  <div className="stat-val accent tabular">
+                    {snapshot
+                      ? `${snapshot.summary.managedHeadersFull}/${snapshot.summary.managedSitesTotal}`
+                      : '—'}
+                  </div>
+                  <div className="stat-label">{ft.kpiHeadersFull}</div>
+                </div>
+                <div className="stat-card">
+                  <div className="stat-val tabular">
+                    {snapshot ? `${snapshot.summary.avgLatencyMs}ms` : '—'}
+                  </div>
+                  <div className="stat-label">{ft.kpiLatency}</div>
+                </div>
+                <div className="stat-card">
+                  <div className="stat-val tabular">
+                    {snapshot ? snapshot.summary.publicReposTotal : '—'}
+                  </div>
+                  <div className="stat-label">{ft.kpiPublicRepos}</div>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* Histórico 24h Interativo (Cron Cloudflare Worker) */}
           <section className="card">
             <div className="card-header">
               <div>
@@ -393,54 +573,44 @@ export function FleetMonitorView({ t, onLogCheck }: FleetMonitorViewProps) {
             {history.length === 0 ? (
               <p className="muted-copy">{ft.historyEmpty}</p>
             ) : (
-              <div className="fleet-history-grid">
-                <div className="fleet-spark-box">
-                  <div className="fleet-spark-head">
-                    <span>{ft.sparkScoreLabel}</span>
-                    <strong className="tabular">
-                      {history[history.length - 1]?.score ?? 0}/100
-                    </strong>
-                  </div>
-                  <svg
-                    viewBox="0 0 580 76"
-                    className="fleet-spark-svg"
-                    role="img"
-                    aria-label={ft.sparkScoreLabel}
-                  >
-                    <polyline
-                      fill="none"
-                      stroke="var(--accent)"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      points={sparkScorePoints}
-                    />
-                  </svg>
+              <div className="fleet-history-wrap">
+                <div className="fleet-history-grid">
+                  <FleetAreaChart
+                    title={ft.sparkScoreLabel}
+                    history={history}
+                    metric="score"
+                    unit="/100"
+                    colorVar="var(--accent)"
+                    selectedIndex={selectedHistoryIdx}
+                    onSelectIndex={setSelectedHistoryIdx}
+                  />
+                  <FleetAreaChart
+                    title={ft.sparkLatencyLabel}
+                    history={history}
+                    metric="avgLatencyMs"
+                    unit="ms"
+                    colorVar="var(--info)"
+                    selectedIndex={selectedHistoryIdx}
+                    onSelectIndex={setSelectedHistoryIdx}
+                  />
                 </div>
 
-                <div className="fleet-spark-box">
-                  <div className="fleet-spark-head">
-                    <span>{ft.sparkLatencyLabel}</span>
-                    <strong className="tabular">
-                      {history[history.length - 1]?.avgLatencyMs ?? 0}ms
-                    </strong>
+                {activeHistoryPoint && (
+                  <div className="fleet-chart-tooltip">
+                    <span className="muted-copy">{ft.chartTooltipHint}</span>
+                    <div className="row-wrap tabular">
+                      <span className="tag neutral">{formatShortDate(activeHistoryPoint.checkedAt)}</span>
+                      <span className="tag ok">Score {activeHistoryPoint.score}/100</span>
+                      <span className="tag ok">
+                        UP {activeHistoryPoint.sitesUp}/{activeHistoryPoint.sitesTotal}
+                      </span>
+                      <span className="tag baixa">
+                        Workers {activeHistoryPoint.managedHeadersFull}/{activeHistoryPoint.managedSitesTotal} 6/6
+                      </span>
+                      <span className="tag neutral">{activeHistoryPoint.avgLatencyMs}ms</span>
+                    </div>
                   </div>
-                  <svg
-                    viewBox="0 0 580 76"
-                    className="fleet-spark-svg"
-                    role="img"
-                    aria-label={ft.sparkLatencyLabel}
-                  >
-                    <polyline
-                      fill="none"
-                      stroke="var(--info)"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      points={sparkLatencyPoints}
-                    />
-                  </svg>
-                </div>
+                )}
               </div>
             )}
           </section>
@@ -457,96 +627,126 @@ export function FleetMonitorView({ t, onLogCheck }: FleetMonitorViewProps) {
               <span className="tag ok">{snapshot?.owner ?? 'EDY075'} · Public Only</span>
             </div>
 
-            <div className="fleet-sites-grid">
-              {(snapshot?.sites ?? []).map((site) => {
-                const isExpanded = Boolean(expandedSiteIds[site.id])
-                return (
-                  <article key={site.id} className="fleet-site-card">
-                    <div className="fleet-site-top">
-                      <div>
-                        <div className="fleet-site-name">
-                          <strong>{site.name}</strong>
-                          <span className="tag neutral">{site.platform}</span>
-                        </div>
-                        <a
-                          href={site.url}
-                          target="_blank"
-                          rel="noreferrer noopener"
-                          className="fleet-site-url"
-                        >
-                          {site.url}
-                          <ExternalLink size={12} />
-                        </a>
-                      </div>
+            {loading && !snapshot ? (
+              <div className="fleet-sites-grid">
+                {[0, 1, 2, 3].map((idx) => (
+                  <div key={idx} className="fleet-skeleton-box" style={{ height: 136 }} />
+                ))}
+              </div>
+            ) : (
+              <div className="fleet-sites-grid">
+                {(snapshot?.sites ?? []).map((site) => {
+                  const isExpanded = Boolean(expandedSiteIds[site.id])
+                  const pct = Math.round((site.headers.score / Math.max(1, site.headers.max)) * 100)
+                  const barTone =
+                    site.headers.score >= 6 ? 'ok' : site.managedHeaders ? 'danger' : 'info'
 
-                      <div className="row-wrap">
-                        <span className={`tag ${site.ok ? 'ok' : 'alta'}`}>
-                          HTTP {site.status || 'ERR'}
-                        </span>
-                        <span className="tag neutral tabular">{site.latencyMs}ms</span>
-                        <span
-                          className={`tag ${
-                            site.headers.score >= 6
-                              ? 'ok'
-                              : site.managedHeaders
-                                ? 'alta'
-                                : 'baixa'
-                          }`}
-                        >
-                          {site.headers.score}/{site.headers.max}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="fleet-header-pills">
-                      {ALL_HEADERS.map((hName) => {
-                        const present = site.headers.present.includes(hName)
-                        return (
-                          <span
-                            key={hName}
-                            className={`fleet-hdr-pill ${present ? 'present' : 'missing'}`}
-                            title={hName}
+                  return (
+                    <article key={site.id} className="fleet-site-card">
+                      <div className="fleet-site-top">
+                        <div>
+                          <div className="fleet-site-name">
+                            <span
+                              className={`fleet-status-dot ${site.ok ? 'online' : 'offline'}`}
+                              aria-hidden="true"
+                            />
+                            <strong>{site.name}</strong>
+                            <span className="tag neutral">{site.platform}</span>
+                          </div>
+                          <a
+                            href={site.url}
+                            target="_blank"
+                            rel="noreferrer noopener"
+                            className="fleet-site-url"
                           >
-                            {HEADER_SHORT_LABELS[hName]}
+                            {site.url}
+                            <ExternalLink size={12} />
+                          </a>
+                        </div>
+
+                        <div className="row-wrap">
+                          <span className={`tag ${site.ok ? 'ok' : 'alta'}`}>
+                            HTTP {site.status || 'ERR'}
                           </span>
-                        )
-                      })}
-                      {!site.managedHeaders && (
-                        <span className="fleet-managed-note">{ft.pagesPlatformNote}</span>
-                      )}
-                    </div>
+                          <span className="tag neutral tabular">{site.latencyMs}ms</span>
+                          <span
+                            className={`tag ${
+                              site.headers.score >= 6
+                                ? 'ok'
+                                : site.managedHeaders
+                                  ? 'alta'
+                                  : 'baixa'
+                            }`}
+                          >
+                            {site.headers.score}/{site.headers.max}
+                          </span>
+                        </div>
+                      </div>
 
-                    <div className="fleet-site-footer">
-                      <span className="mono muted-copy">{site.repo}</span>
-                      <button
-                        type="button"
-                        className="btn subtle sm"
-                        aria-expanded={isExpanded}
-                        onClick={() =>
-                          setExpandedSiteIds((prev) => ({ ...prev, [site.id]: !prev[site.id] }))
-                        }
-                      >
-                        {isExpanded ? ft.hideHeadersBtn : ft.inspectHeadersBtn}
-                      </button>
-                    </div>
+                      <div className="fleet-coverage-row">
+                        <span className="muted-copy">{ft.coverageLabel}</span>
+                        <div className="fleet-progress-track" aria-hidden="true">
+                          <div
+                            className={`fleet-progress-bar ${barTone}`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                        <span className="mono tabular" style={{ fontSize: 11 }}>
+                          {pct}%
+                        </span>
+                      </div>
 
-                    {isExpanded && (
-                      <div className="fleet-header-details">
+                      <div className="fleet-header-pills">
                         {ALL_HEADERS.map((hName) => {
+                          const present = site.headers.present.includes(hName)
                           const val = site.headers.values[hName]
                           return (
-                            <div key={hName} className="fleet-header-row">
-                              <span className="mono">{hName}</span>
-                              <span className="mono">{val ? val : ft.headerMissingLabel}</span>
-                            </div>
+                            <span
+                              key={hName}
+                              className={`fleet-hdr-pill ${present ? 'present' : 'missing'}`}
+                              title={val ? `${hName}: ${val}` : `${hName}: ${ft.headerMissingLabel}`}
+                            >
+                              {HEADER_SHORT_LABELS[hName]}
+                            </span>
                           )
                         })}
+                        {!site.managedHeaders && (
+                          <span className="fleet-managed-note">{ft.pagesPlatformNote}</span>
+                        )}
                       </div>
-                    )}
-                  </article>
-                )
-              })}
-            </div>
+
+                      <div className="fleet-site-footer">
+                        <span className="mono muted-copy">{site.repo}</span>
+                        <button
+                          type="button"
+                          className="btn subtle sm"
+                          aria-expanded={isExpanded}
+                          onClick={() =>
+                            setExpandedSiteIds((prev) => ({ ...prev, [site.id]: !prev[site.id] }))
+                          }
+                        >
+                          {isExpanded ? ft.hideHeadersBtn : ft.inspectHeadersBtn}
+                        </button>
+                      </div>
+
+                      {isExpanded && (
+                        <div className="fleet-header-details">
+                          {ALL_HEADERS.map((hName) => {
+                            const val = site.headers.values[hName]
+                            return (
+                              <div key={hName} className="fleet-header-row">
+                                <span className="mono">{hName}</span>
+                                <span className="mono">{val ? val : ft.headerMissingLabel}</span>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      )}
+                    </article>
+                  )
+                })}
+              </div>
+            )}
           </section>
 
           {/* Probe Live URL (SSRF-safe) */}
@@ -559,6 +759,24 @@ export function FleetMonitorView({ t, onLogCheck }: FleetMonitorViewProps) {
                 <p>{ft.probeSubtitle}</p>
               </div>
               <span className="tag ok">SSRF-Safe Guard</span>
+            </div>
+
+            <div className="row-wrap fleet-probe-presets">
+              <span className="muted-copy">{ft.probePresetsLabel}:</span>
+              {PROBE_PRESETS.map((preset) => (
+                <button
+                  key={preset.url}
+                  type="button"
+                  className={`btn sm ${probeInput === preset.url ? 'active-chip' : 'subtle'}`}
+                  disabled={probing}
+                  onClick={() => {
+                    setProbeInput(preset.url)
+                    void runProbeUrl(preset.url)
+                  }}
+                >
+                  {preset.label}
+                </button>
+              ))}
             </div>
 
             <form className="fleet-probe-form" onSubmit={handleProbeSubmit}>
@@ -598,14 +816,29 @@ export function FleetMonitorView({ t, onLogCheck }: FleetMonitorViewProps) {
                     </span>
                   </div>
                 </div>
+                <div className="fleet-coverage-row" style={{ marginTop: 10 }}>
+                  <span className="muted-copy">{ft.coverageLabel}</span>
+                  <div className="fleet-progress-track" aria-hidden="true">
+                    <div
+                      className={`fleet-progress-bar ${probeResult.headers.score >= 5 ? 'ok' : 'warn'}`}
+                      style={{
+                        width: `${Math.round((probeResult.headers.score / Math.max(1, probeResult.headers.max)) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                  <span className="mono tabular" style={{ fontSize: 11 }}>
+                    {probeResult.headers.score}/{probeResult.headers.max}
+                  </span>
+                </div>
                 <div className="fleet-header-pills" style={{ marginTop: 10 }}>
                   {ALL_HEADERS.map((hName) => {
                     const present = probeResult.headers.present.includes(hName)
+                    const val = probeResult.headers.values[hName]
                     return (
                       <span
                         key={hName}
                         className={`fleet-hdr-pill ${present ? 'present' : 'missing'}`}
-                        title={hName}
+                        title={val ? `${hName}: ${val}` : `${hName}: ${ft.headerMissingLabel}`}
                       >
                         {HEADER_SHORT_LABELS[hName]}
                       </span>
@@ -715,7 +948,7 @@ export function FleetMonitorView({ t, onLogCheck }: FleetMonitorViewProps) {
                     </button>
                   </div>
                   <div className="fleet-badge-preview">
-                    <img src={item.imageUrl} alt={item.label} loading="lazy" />
+                    <img src={item.imageUrl} alt={item.label} loading="lazy" decoding="async" />
                   </div>
                   <pre className="code-block" style={{ fontSize: 11 }}>
                     {item.markdown}

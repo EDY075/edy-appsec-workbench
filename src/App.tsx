@@ -26,13 +26,7 @@ import {
   signInOperator,
 } from './lib/auditAuth'
 import type { CveRecord } from './lib/cveAgent'
-import {
-  buildHtmlReport,
-  buildMarkdownReport,
-  buildOwnerHtmlReport,
-  downloadTextFile,
-  openPrintablePdfReport,
-} from './lib/reportGenerator'
+import { prefetchPublicFleet } from './lib/fleetClient'
 import type { CustomFlowItem } from './lib/workflowGraph'
 import type {
   AuditEvent,
@@ -48,7 +42,38 @@ import type {
   ThemeId,
 } from './types'
 import { LoginView } from './components/LoginView'
-import { CommandPalette } from './components/CommandPalette'
+
+const CommandPalette = lazy(() =>
+  import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette })),
+)
+
+const TAB_PREFETCHERS: Partial<Record<TabId, () => void>> = {
+  overview: () => {
+    void import('./components/EngagementsView')
+  },
+  fleet: () => {
+    void import('./components/FleetMonitorView')
+    prefetchPublicFleet()
+  },
+  workflow: () => {
+    void import('./components/WorkflowMapView')
+  },
+  agent: () => {
+    void import('./components/AgentWorkspaceView')
+  },
+  catalog: () => {
+    void import('./components/CatalogView')
+  },
+  researcher: () => {
+    void import('./components/ResearcherView')
+  },
+  gate: () => {
+    void import('./components/GateValidatorView')
+  },
+  audit: () => {
+    void import('./components/AuditTrailView')
+  },
+}
 
 const EngagementsView = lazy(() =>
   import('./components/EngagementsView').then((m) => ({ default: m.EngagementsView })),
@@ -426,8 +451,9 @@ export function App() {
     )
   }
 
-  const handleExportOwnerReport = () => {
+  const handleExportOwnerReport = async () => {
     if (!session) return
+    const { buildOwnerHtmlReport, downloadTextFile } = await import('./lib/reportGenerator')
     const html = buildOwnerHtmlReport({ engagement: activeEngagement, session })
     downloadTextFile(`resumo-dono-${activeEngagement.id}.html`, html, 'text/html;charset=utf-8')
     recordAudit(
@@ -456,7 +482,8 @@ export function App() {
     )
   }
 
-  const handleExportWorkspaceSnapshot = () => {
+  const handleExportWorkspaceSnapshot = async () => {
+    const { downloadTextFile } = await import('./lib/reportGenerator')
     const snapshot = {
       schema: 'edy-appsec-workspace-v1',
       exportedAt: new Date().toISOString(),
@@ -522,8 +549,9 @@ export function App() {
     recordAudit('DATA_EXPORTED', activeEngagement.name, 'Exportação do dossiê em JSON.')
   }
 
-  const handleExportHtmlReport = () => {
+  const handleExportHtmlReport = async () => {
     if (!session) return
+    const { buildHtmlReport, downloadTextFile } = await import('./lib/reportGenerator')
     const html = buildHtmlReport({
       engagement: activeEngagement,
       session,
@@ -534,8 +562,9 @@ export function App() {
     recordAudit('DATA_EXPORTED', activeEngagement.name, 'Relatório executivo e técnico exportado em HTML.')
   }
 
-  const handleExportPdfReport = () => {
+  const handleExportPdfReport = async () => {
     if (!session) return
+    const { buildHtmlReport, openPrintablePdfReport } = await import('./lib/reportGenerator')
     const html = buildHtmlReport({
       engagement: activeEngagement,
       session,
@@ -546,8 +575,9 @@ export function App() {
     recordAudit('DATA_EXPORTED', activeEngagement.name, 'Relatório executivo e técnico gerado para PDF.')
   }
 
-  const handleExportTextReport = () => {
+  const handleExportTextReport = async () => {
     if (!session) return
+    const { buildMarkdownReport, downloadTextFile } = await import('./lib/reportGenerator')
     const md = buildMarkdownReport({
       engagement: activeEngagement,
       session,
@@ -784,6 +814,8 @@ export function App() {
                         type="button"
                         className={`nav-card ${activeTab === id ? 'active' : ''}`}
                         onClick={() => switchTab(id)}
+                        onMouseEnter={() => TAB_PREFETCHERS[id]?.()}
+                        onFocus={() => TAB_PREFETCHERS[id]?.()}
                       >
                         <span className="nav-icon-wrap">
                           <Icon size={16} />
@@ -820,8 +852,14 @@ export function App() {
         <main className="content-area">
           <Suspense
             fallback={
-              <div className="card" style={{ padding: 28, color: 'var(--muted)' }}>
-                ...
+              <div className="card view-skeleton" aria-busy="true" aria-label="Carregando módulo">
+                <div className="fleet-skeleton-bar" style={{ width: '36%', height: 22 }} />
+                <div className="fleet-skeleton-bar" style={{ width: '64%', height: 14 }} />
+                <div className="fleet-skeleton-grid">
+                  <div className="fleet-skeleton-box" />
+                  <div className="fleet-skeleton-box" />
+                  <div className="fleet-skeleton-box" />
+                </div>
               </div>
             }
           >
@@ -955,19 +993,23 @@ export function App() {
         </main>
       </div>
 
-      <CommandPalette
-        open={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
-        t={t}
-        locale={locale}
-        engagements={engagements}
-        skills={SKILLS}
-        onSelectTab={switchTab}
-        onSelectEngagement={setActiveEngagementId}
-        onSelectTheme={setTheme}
-        onSelectLocale={setLocale}
-        onPickSkill={ensureSkillSelected}
-      />
+      {paletteOpen && (
+        <Suspense fallback={null}>
+          <CommandPalette
+            open={paletteOpen}
+            onClose={() => setPaletteOpen(false)}
+            t={t}
+            locale={locale}
+            engagements={engagements}
+            skills={SKILLS}
+            onSelectTab={switchTab}
+            onSelectEngagement={setActiveEngagementId}
+            onSelectTheme={setTheme}
+            onSelectLocale={setLocale}
+            onPickSkill={ensureSkillSelected}
+          />
+        </Suspense>
+      )}
     </div>
   )
 }

@@ -324,6 +324,11 @@ export interface Translations {
       public: string
       alerts: string
     }
+    liveBadgeLabel: string
+    gaugeSubtitle: string
+    probePresetsLabel: string
+    chartTooltipHint: string
+    coverageLabel: string
   }
 }
 
@@ -717,6 +722,11 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       lastCheckLabel: 'Última verificação',
       sparkScoreLabel: 'Score da Frota (%)',
       sparkLatencyLabel: 'Latência Média (ms)',
+      liveBadgeLabel: 'LIVE · Cron 30m',
+      gaugeSubtitle: 'Saúde pública em tempo real',
+      probePresetsLabel: 'Atalhos rápidos',
+      chartTooltipHint: 'Passe o mouse ou toque nos pontos para inspecionar cada execução.',
+      coverageLabel: 'Cobertura de headers',
       sitesTitle: 'Sites Públicos Monitorados Ao Vivo',
       sitesSubtitle: 'Status HTTP real, latência e validação dos 6 Security Headers essenciais.',
       pagesPlatformNote: 'GitHub Pages não permite customizar headers de segurança HTTP.',
@@ -1151,6 +1161,11 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       lastCheckLabel: 'Last check',
       sparkScoreLabel: 'Fleet Score (%)',
       sparkLatencyLabel: 'Average Latency (ms)',
+      liveBadgeLabel: 'LIVE · 30m Cron',
+      gaugeSubtitle: 'Real-time public posture',
+      probePresetsLabel: 'Quick presets',
+      chartTooltipHint: 'Hover or tap data points to inspect each snapshot.',
+      coverageLabel: 'Header coverage',
       sitesTitle: 'Live Monitored Public Sites',
       sitesSubtitle: 'Real HTTP status, latency and validation of 6 essential security headers.',
       pagesPlatformNote: 'GitHub Pages does not support custom HTTP response headers.',
@@ -1585,6 +1600,11 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       lastCheckLabel: 'Última verificación',
       sparkScoreLabel: 'Score de la Flota (%)',
       sparkLatencyLabel: 'Latencia Media (ms)',
+      liveBadgeLabel: 'EN VIVO · Cron 30m',
+      gaugeSubtitle: 'Salud pública en tiempo real',
+      probePresetsLabel: 'Accesos rápidos',
+      chartTooltipHint: 'Pasa el cursor o toca los puntos para inspeccionar cada ejecución.',
+      coverageLabel: 'Cobertura de headers',
       sitesTitle: 'Sitios Públicos Monitoreados en Vivo',
       sitesSubtitle: 'Estado HTTP real, latencia y validación de 6 headers de seguridad.',
       pagesPlatformNote: 'GitHub Pages no permite personalizar encabezados HTTP.',

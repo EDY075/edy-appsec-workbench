@@ -481,8 +481,8 @@ export function EngagementsView({
             <img
               src="/media/edy-crm-ui.jpg"
               alt={t.overview.uiCaptureCaption}
-              loading="eager"
-              decoding="sync"
+              loading="lazy"
+              decoding="async"
             />
           </div>
         )}

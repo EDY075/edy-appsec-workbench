@@ -63,6 +63,7 @@
   --mono: 'JetBrains Mono', Consolas, monospace;
   --radius: 12px;
   --radius-sm: 8px;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 [data-theme='obsidian'] {
@@ -2057,7 +2058,304 @@ button {
   .fleet-repos-grid,
   .fleet-badges-grid,
   .fleet-probe-form,
-  .fleet-header-row {
+  .fleet-header-row,
+  .fleet-hero,
+  .fleet-hero-kpis,
+  .fleet-skeleton-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* =========================================================================
+   Polimento NOC, Gauge SVG, Gráfico Interativo, Skeleton e Reduced Motion
+   ========================================================================= */
+.fleet-hero {
+  display: grid;
+  grid-template-columns: minmax(250px, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+  padding: 20px 22px;
+  background: linear-gradient(180deg, var(--surface-top) 0%, var(--surface-bottom) 100%);
+}
+
+.fleet-gauge-box {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.fleet-gauge-wrap {
+  position: relative;
+  width: 118px;
+  height: 118px;
+  flex-shrink: 0;
+}
+
+.fleet-gauge-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.fleet-gauge-track {
+  fill: none;
+  stroke: var(--recessed);
+  stroke-width: 10;
+}
+
+.fleet-gauge-arc {
+  fill: none;
+  stroke-width: 10;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 680ms var(--ease-out-expo), stroke 220ms ease;
+}
+
+.fleet-gauge-arc.ok { stroke: var(--accent); }
+.fleet-gauge-arc.warn { stroke: var(--warn); }
+.fleet-gauge-arc.danger { stroke: var(--danger); }
+
+.fleet-gauge-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.fleet-gauge-number {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.fleet-gauge-max {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.fleet-gauge-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.fleet-hero-title {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.fleet-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.fleet-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 0 var(--accent-line);
+  animation: fleet-pulse 2.1s infinite;
+}
+
+@keyframes fleet-pulse {
+  0% { box-shadow: 0 0 0 0 var(--accent-line); }
+  70% { box-shadow: 0 0 0 6px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+.fleet-hero-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.fleet-history-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fleet-chart-box {
+  background: var(--recessed);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 13px 15px;
+}
+
+.fleet-area-svg {
+  width: 100%;
+  height: 112px;
+  display: block;
+  overflow: visible;
+}
+
+.fleet-grid-line {
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+.fleet-chart-dot {
+  cursor: pointer;
+  transition: r 150ms var(--ease-out-expo), stroke-width 150ms var(--ease-out-expo);
+}
+
+.fleet-chart-dot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.fleet-chart-tooltip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--recessed);
+  border: 1px solid var(--line);
+}
+
+.fleet-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.fleet-status-dot.online {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.fleet-status-dot.offline {
+  background: var(--danger);
+  box-shadow: 0 0 0 3px var(--danger-soft);
+}
+
+.fleet-coverage-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.fleet-progress-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.fleet-progress-bar {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 480ms var(--ease-out-expo);
+}
+
+.fleet-progress-bar.ok { background: var(--accent); }
+.fleet-progress-bar.warn { background: var(--warn); }
+.fleet-progress-bar.danger { background: var(--danger); }
+.fleet-progress-bar.info { background: var(--info); }
+
+.fleet-probe-presets {
+  margin-bottom: 12px;
+}
+
+.fleet-site-card,
+.fleet-repo-card,
+.fleet-badge-card {
+  contain: layout style;
+  transition: transform 180ms var(--ease-out-expo), box-shadow 180ms var(--ease-out-expo), border-color 180ms ease;
+}
+
+.fleet-site-card:hover,
+.fleet-repo-card:hover,
+.fleet-badge-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-line);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.fleet-site-url:focus-visible,
+.fleet-repo-name:focus-visible,
+.fleet-live-link:focus-visible,
+.btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.view-skeleton,
+.fleet-hero-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px;
+}
+
+.fleet-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.fleet-skeleton-bar,
+.fleet-skeleton-box {
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+    90deg,
+    var(--recessed) 0%,
+    var(--surface-top) 50%,
+    var(--recessed) 100%
+  );
+  background-size: 200% 100%;
+  animation: fleet-shimmer 1.4s ease-in-out infinite;
+}
+
+.fleet-skeleton-box {
+  height: 82px;
+}
+
+@keyframes fleet-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fleet-live-dot,
+  .spin-icon,
+  .fleet-skeleton-bar,
+  .fleet-skeleton-box {
+    animation: none;
+  }
+
+  .fleet-gauge-arc,
+  .fleet-progress-bar,
+  .fleet-site-card,
+  .fleet-repo-card,
+  .fleet-badge-card,
+  .btn,
+  .nav-card {
+    transition-duration: 0.01ms !important;
   }
 }

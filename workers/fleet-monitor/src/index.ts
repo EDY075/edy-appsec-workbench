@@ -70,15 +70,44 @@ function jsonResponse(
   data: unknown,
   status = 200,
   extraHeaders: Record<string, string> = {},
+  cacheControl = 'no-store',
 ): Response {
-  return new Response(JSON.stringify(data, null, 2), {
+  return new Response(JSON.stringify(data), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
+      'Cache-Control': cacheControl,
+      Vary: 'Origin',
       ...WORKER_SECURITY_HEADERS,
       ...getCorsHeaders(request, env, false),
       ...extraHeaders,
+    },
+  })
+}
+
+function matchesIfNoneMatch(request: Request, etag: string): boolean {
+  const header = request.headers.get('If-None-Match')
+  if (!header) return false
+  return header
+    .split(',')
+    .map((part) => part.trim())
+    .includes(etag)
+}
+
+function notModifiedResponse(
+  request: Request,
+  env: RuntimeEnv,
+  etag: string,
+  cacheControl: string,
+): Response {
+  return new Response(null, {
+    status: 304,
+    headers: {
+      ETag: etag,
+      'Cache-Control': cacheControl,
+      Vary: 'Origin',
+      ...WORKER_SECURITY_HEADERS,
+      ...getCorsHeaders(request, env, false),
     },
   })
 }
@@ -434,13 +463,24 @@ export default {
 
     if (request.method === 'GET' && url.pathname === '/api/fleet') {
       const snapshot = await getLatestOrRefresh(runtimeEnv)
-      return jsonResponse(request, runtimeEnv, snapshot)
+      const cacheControl = 'public, max-age=30, stale-while-revalidate=300'
+      const etag = `W/"fleet-${snapshot.checkedAt}"`
+      if (matchesIfNoneMatch(request, etag)) {
+        return notModifiedResponse(request, runtimeEnv, etag, cacheControl)
+      }
+      return jsonResponse(request, runtimeEnv, snapshot, 200, { ETag: etag }, cacheControl)
     }
 
     if (request.method === 'GET' && url.pathname === '/api/history') {
       const history =
         (await runtimeEnv.FLEET_KV.get<FleetHistoryPoint[]>(KV_KEY_HISTORY, 'json')) ?? []
-      return jsonResponse(request, runtimeEnv, { history })
+      const cacheControl = 'public, max-age=30, stale-while-revalidate=300'
+      const lastPoint = history[history.length - 1]?.checkedAt ?? 'empty'
+      const etag = `W/"history-${history.length}-${lastPoint}"`
+      if (matchesIfNoneMatch(request, etag)) {
+        return notModifiedResponse(request, runtimeEnv, etag, cacheControl)
+      }
+      return jsonResponse(request, runtimeEnv, { history }, 200, { ETag: etag }, cacheControl)
     }
 
     if (request.method === 'POST' && url.pathname === '/api/check') {

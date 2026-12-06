@@ -9,6 +9,51 @@ import type {
 export const DEFAULT_FLEET_API_BASE =
   import.meta.env.VITE_FLEET_API_URL || 'https://edy-appsec-fleet.edy-scanurl-family-worker.workers.dev'
 
+const STORAGE_PUBLIC_FLEET = 'edy-fleet-public-swr-v1'
+const STORAGE_PUBLIC_HISTORY = 'edy-fleet-history-swr-v1'
+const PUBLIC_SWR_TTL_MS = 5 * 60 * 1000
+
+let inFlightFleetPromise: Promise<FleetSnapshot> | null = null
+let inFlightHistoryPromise: Promise<FleetHistoryPoint[]> | null = null
+
+interface SwrEnvelope<T> {
+  savedAt: number
+  data: T
+}
+
+function readSwrCache<T>(key: string): T | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const raw = window.sessionStorage.getItem(key)
+    if (!raw) return null
+    const env = JSON.parse(raw) as SwrEnvelope<T>
+    if (!env || typeof env.savedAt !== 'number' || Date.now() - env.savedAt > PUBLIC_SWR_TTL_MS) {
+      return null
+    }
+    return env.data ?? null
+  } catch {
+    return null
+  }
+}
+
+function writeSwrCache<T>(key: string, data: T): void {
+  if (typeof window === 'undefined') return
+  try {
+    const env: SwrEnvelope<T> = { savedAt: Date.now(), data }
+    window.sessionStorage.setItem(key, JSON.stringify(env))
+  } catch {
+    // quota ou modo privado restrito
+  }
+}
+
+export function readCachedPublicFleet(): FleetSnapshot | null {
+  return readSwrCache<FleetSnapshot>(STORAGE_PUBLIC_FLEET)
+}
+
+export function readCachedPublicHistory(): FleetHistoryPoint[] {
+  return readSwrCache<FleetHistoryPoint[]>(STORAGE_PUBLIC_HISTORY) ?? []
+}
+
 function getLocalBridgeBase(): string {
   if (import.meta.env.VITE_AUDIT_SERVER_URL) {
     return String(import.meta.env.VITE_AUDIT_SERVER_URL).replace(/\/+$/, '')
@@ -54,22 +99,47 @@ async function parseJsonResponse<T>(res: Response): Promise<T> {
 }
 
 export async function fetchPublicFleet(baseUrl = DEFAULT_FLEET_API_BASE): Promise<FleetSnapshot> {
-  const res = await fetch(`${baseUrl.replace(/\/+$/, '')}/api/fleet`, {
-    method: 'GET',
-    headers: { Accept: 'application/json' },
+  if (inFlightFleetPromise) return inFlightFleetPromise
+  inFlightFleetPromise = (async () => {
+    const res = await fetch(`${baseUrl.replace(/\/+$/, '')}/api/fleet`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    })
+    const snapshot = await parseJsonResponse<FleetSnapshot>(res)
+    writeSwrCache(STORAGE_PUBLIC_FLEET, snapshot)
+    return snapshot
+  })().finally(() => {
+    inFlightFleetPromise = null
   })
-  return parseJsonResponse<FleetSnapshot>(res)
+  return inFlightFleetPromise
 }
 
 export async function fetchPublicHistory(
   baseUrl = DEFAULT_FLEET_API_BASE,
 ): Promise<FleetHistoryPoint[]> {
-  const res = await fetch(`${baseUrl.replace(/\/+$/, '')}/api/history`, {
-    method: 'GET',
-    headers: { Accept: 'application/json' },
+  if (inFlightHistoryPromise) return inFlightHistoryPromise
+  inFlightHistoryPromise = (async () => {
+    const res = await fetch(`${baseUrl.replace(/\/+$/, '')}/api/history`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    })
+    const data = await parseJsonResponse<{ history?: FleetHistoryPoint[] }>(res)
+    const list = Array.isArray(data.history) ? data.history : []
+    writeSwrCache(STORAGE_PUBLIC_HISTORY, list)
+    return list
+  })().finally(() => {
+    inFlightHistoryPromise = null
   })
-  const data = await parseJsonResponse<{ history?: FleetHistoryPoint[] }>(res)
-  return Array.isArray(data.history) ? data.history : []
+  return inFlightHistoryPromise
+}
+
+export function prefetchPublicFleet(baseUrl = DEFAULT_FLEET_API_BASE): void {
+  if (!readCachedPublicFleet()) {
+    void fetchPublicFleet(baseUrl).catch(() => {})
+  }
+  if (readCachedPublicHistory().length === 0) {
+    void fetchPublicHistory(baseUrl).catch(() => {})
+  }
 }
 
 export async function triggerLiveFleetCheck(
@@ -84,7 +154,9 @@ export async function triggerLiveFleetCheck(
     method: 'POST',
     headers,
   })
-  return parseJsonResponse<FleetSnapshot>(res)
+  const snapshot = await parseJsonResponse<FleetSnapshot>(res)
+  writeSwrCache(STORAGE_PUBLIC_FLEET, snapshot)
+  return snapshot
 }
 
 export async function probeLiveUrl(
