@@ -1,0 +1,60 @@
+name: CI — Build, Audit & Worker Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Build Vite, Auditoria e Testes do Worker
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências (raiz)
+        run: npm ci --ignore-scripts
+
+      - name: Build de produção (TypeScript + Vite)
+        run: npm run build
+
+      - name: Auditoria de vulnerabilidades (high/critical)
+        run: npm audit --audit-level=high
+
+      - name: Verificar sintaxe da Ponte Local (Node)
+        run: node --check server/audit-server.mjs
+
+      - name: Validar 6/6 security headers em dist/_headers
+        run: |
+          test -f dist/_headers
+          for hdr in \
+            "Content-Security-Policy:" \
+            "Strict-Transport-Security:" \
+            "X-Frame-Options:" \
+            "X-Content-Type-Options:" \
+            "Referrer-Policy:" \
+            "Permissions-Policy:"; do
+            grep -q "$hdr" dist/_headers
+          done
+
+      - name: Instalar dependências e testar Worker (edy-appsec-fleet)
+        working-directory: workers/fleet-monitor
+        run: |
+          npm ci --ignore-scripts
+          npm test

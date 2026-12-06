@@ -284,7 +284,7 @@ export interface FleetBadgeSnippet {
 
 export function buildBadgeSnippets(baseUrl = DEFAULT_FLEET_API_BASE): FleetBadgeSnippet[] {
   const clean = baseUrl.replace(/\/+$/, '')
-  const workbenchUrl = 'https://edy075.github.io/edy-appsec-workbench/?tab=fleet'
+  const workbenchUrl = 'https://edy-appsec-workbench.edy-scanurl-family-worker.workers.dev/?tab=fleet'
   return [
     {
       id: 'fleet',
